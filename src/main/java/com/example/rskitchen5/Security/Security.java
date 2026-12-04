@@ -62,6 +62,7 @@ public class Security {
                         // Public/static and API endpoints (adjust as needed)
                         .requestMatchers(
                                 "/",
+                                "/landing",
                                 "/login",
                                 "/css/**",
                                 "/js/**",
@@ -73,9 +74,9 @@ public class Security {
                                 "/api/**"
                         ).permitAll()
                         // protected routes
-                        .requestMatchers("/mesa/**", "/pedido/**", "/factura/**")
+                        .requestMatchers("/mesa/**", "/pedido/**", "/pedidos/**", "/factura/**", "/pagos/**")
                         .hasAnyAuthority("ROLE_ADMIN", "ROLE_MESERO")
-                        .requestMatchers("/admin/**")
+                        .requestMatchers("/admin/**", "/mesero/**", "/platillos/**", "/producto/**")
                         .hasAuthority("ROLE_ADMIN")
                         .anyRequest().authenticated()
                 )
