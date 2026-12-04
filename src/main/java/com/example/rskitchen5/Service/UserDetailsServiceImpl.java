@@ -34,6 +34,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 if (!r.isActivo()) {
                     throw new org.springframework.security.authentication.DisabledException("El restaurante se encuentra desactivado.");
                 }
+                if (r.getCorreo() == null || r.getCorreo().trim().isEmpty()
+                        || r.getContraseña() == null || r.getContraseña().trim().isEmpty()) {
+                    throw new UsernameNotFoundException("Restaurante con datos incompletos en la base de datos");
+                }
                 return new UserPrincipal(
                         r.getCorreo(),
                         r.getContraseña(),
@@ -51,6 +55,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         if (!user.isActivo()) {
             throw new org.springframework.security.authentication.DisabledException("El usuario o empleado se encuentra desactivado.");
+        }
+        if (user.getMail() == null || user.getMail().trim().isEmpty()
+                || user.getPassword() == null || user.getPassword().trim().isEmpty()) {
+            throw new UsernameNotFoundException("Usuario con datos incompletos en la base de datos");
         }
 
         String roleStr = user.getRol() != null ? user.getRol().toUpperCase() : "MESERO";

@@ -70,7 +70,6 @@ public class Security {
                                 "/js/**",
                                 "/img/**",
                                 "/images/**",
-                                "/weka/**",
                                 "/api/auth/**"
                         ).permitAll()
                         // Exclusivo para CREATOR (Super Admin maestro)

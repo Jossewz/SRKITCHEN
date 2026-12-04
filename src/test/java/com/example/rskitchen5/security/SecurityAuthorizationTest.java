@@ -110,4 +110,28 @@ class SecurityAuthorizationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("start"));
     }
+
+    @Test
+    @WithMockUser(username = "creator@rskitchen.com", authorities = {"ROLE_CREATOR"})
+    @DisplayName("Usuario con ROLE_CREATOR puede acceder a /admin/restaurantes")
+    void testCreatorCanAccessRestaurantes() throws Exception {
+        mockMvc.perform(get("/admin/restaurantes"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("restaurantes"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
+    @DisplayName("Usuario con ROLE_ADMIN NO puede acceder a /admin/restaurantes (recibe 403 Forbidden)")
+    void testAdminForbiddenFromRestaurantes() throws Exception {
+        mockMvc.perform(get("/admin/restaurantes"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Acceso no autenticado a /api/restaurantes debe retornar 401 Unauthorized")
+    void testUnauthenticatedApiRestaurantesReturnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/restaurantes"))
+                .andExpect(status().isUnauthorized());
+    }
 }

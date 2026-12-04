@@ -1,7 +1,9 @@
 package com.example.rskitchen5.service;
 
+import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Model.User;
 import com.example.rskitchen5.Repository.UserRep;
+import com.example.rskitchen5.Security.UserPrincipal;
 import com.example.rskitchen5.Service.UserDetailsServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
@@ -71,8 +74,8 @@ class UserDetailsServiceImplTest {
     }
 
     @Test
-    @DisplayName("Debe asignar ROLE_USER si el rol es null")
-    void testLoadUserByUsername_Success_NullRoleDefaultsToRoleUser() {
+    @DisplayName("Debe asignar ROLE_MESERO si el rol es null")
+    void testLoadUserByUsername_Success_NullRoleDefaultsToRoleMesero() {
         sampleUser.setRol(null);
         when(userRep.findByMail("juan@rskitchen.com")).thenReturn(Optional.of(sampleUser));
 
@@ -80,7 +83,49 @@ class UserDetailsServiceImplTest {
 
         assertNotNull(userDetails);
         assertTrue(userDetails.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_USER")));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MESERO")));
+    }
+
+    @Test
+    @DisplayName("Debe cargar UserPrincipal con ROLE_ADMIN y restaurantId para un Restaurante activo")
+    void testLoadUserByUsername_Success_ActiveRestaurant() {
+        Restaurant restaurant = new Restaurant(42L, "La Trattoria", "trattoria@rskitchen.com", "$2a$10$hash");
+        restaurant.setActivo(true);
+        when(restaurantRep.findByCorreo("trattoria@rskitchen.com")).thenReturn(Optional.of(restaurant));
+
+        UserDetails userDetails = userDetailsService.loadUserByUsername("trattoria@rskitchen.com");
+
+        assertInstanceOf(UserPrincipal.class, userDetails);
+        UserPrincipal principal = (UserPrincipal) userDetails;
+        assertEquals("trattoria@rskitchen.com", principal.getUsername());
+        assertEquals("ADMIN", principal.getRole());
+        assertEquals(42L, principal.getRestaurantId());
+        assertTrue(principal.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+        verify(userRep, never()).findByMail(anyString());
+    }
+
+    @Test
+    @DisplayName("Debe lanzar DisabledException si el usuario está desactivado")
+    void testLoadUserByUsername_InactiveUser() {
+        sampleUser.setActivo(false);
+        when(userRep.findByMail("juan@rskitchen.com")).thenReturn(Optional.of(sampleUser));
+
+        assertThrows(DisabledException.class, () -> {
+            userDetailsService.loadUserByUsername("juan@rskitchen.com");
+        });
+    }
+
+    @Test
+    @DisplayName("Debe lanzar DisabledException si el restaurante está desactivado")
+    void testLoadUserByUsername_InactiveRestaurant() {
+        Restaurant restaurant = new Restaurant(42L, "Inactivo", "off@rskitchen.com", "$2a$10$hash");
+        restaurant.setActivo(false);
+        when(restaurantRep.findByCorreo("off@rskitchen.com")).thenReturn(Optional.of(restaurant));
+
+        assertThrows(DisabledException.class, () -> {
+            userDetailsService.loadUserByUsername("off@rskitchen.com");
+        });
     }
 
     @Test

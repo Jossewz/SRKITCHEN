@@ -3,10 +3,12 @@ package com.example.rskitchen5.repository;
 import com.example.rskitchen5.Model.Factura;
 import com.example.rskitchen5.Model.Mesa;
 import com.example.rskitchen5.Model.Producto;
+import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Model.User;
 import com.example.rskitchen5.Repository.FacturaRep;
 import com.example.rskitchen5.Repository.MesaRep;
 import com.example.rskitchen5.Repository.ProductoRep;
+import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Repository.UserRep;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,20 +38,43 @@ class RepositoryIntegrationTest {
     @Autowired
     private FacturaRep facturaRep;
 
-    @Test
-    @DisplayName("UserRep: Debe encontrar los usuarios predeterminados y filtrar meseros")
-    void testUserRepQueries() {
-        Optional<User> admin = userRep.findByMail("admin@rskitchen.com");
-        assertTrue(admin.isPresent());
-        assertEquals("ROLE_ADMIN", admin.get().getRol());
+    @Autowired
+    private RestaurantRep restaurantRep;
 
-        Optional<User> mesero = userRep.findByMail("mesero@rskitchen.com");
-        assertTrue(mesero.isPresent());
-        assertEquals("ROLE_MESERO", mesero.get().getRol());
+    @Test
+    @DisplayName("UserRep: Debe encontrar el usuario CREATOR inicial y filtrar meseros por restaurante")
+    void testUserRepQueries() {
+        Optional<User> creator = userRep.findByMail("creator@rskitchen.com");
+        assertTrue(creator.isPresent());
+        assertEquals("ROLE_CREATOR", creator.get().getRol());
+
+        Restaurant restaurant = new Restaurant();
+        restaurant.setNombre("Restaurante Test");
+        restaurant.setCorreo("rest_test@rskitchen.com");
+        restaurant.setContraseña("secret");
+        restaurant.setActivo(true);
+        Restaurant savedRest = restaurantRep.save(restaurant);
+
+        User mesero = new User();
+        mesero.setName("Mesero Test");
+        mesero.setMail("mesero_test@rskitchen.com");
+        mesero.setPassword("pass123");
+        mesero.setRol("ROLE_MESERO");
+        mesero.setRestaurantId(savedRest.getId());
+        mesero.setActivo(true);
+        userRep.save(mesero);
+
+        Optional<User> encontrado = userRep.findByMail("mesero_test@rskitchen.com");
+        assertTrue(encontrado.isPresent());
+        assertEquals("ROLE_MESERO", encontrado.get().getRol());
 
         List<User> meseros = userRep.findAllMeseros();
         assertFalse(meseros.isEmpty());
-        assertTrue(meseros.stream().anyMatch(u -> "mesero@rskitchen.com".equals(u.getMail())));
+        assertTrue(meseros.stream().anyMatch(u -> "mesero_test@rskitchen.com".equals(u.getMail())));
+
+        List<User> meserosRestaurante = userRep.findMeserosByRestaurantId(savedRest.getId());
+        assertEquals(1, meserosRestaurante.size());
+        assertEquals("mesero_test@rskitchen.com", meserosRestaurante.get(0).getMail());
     }
 
     @Test
@@ -75,10 +100,19 @@ class RepositoryIntegrationTest {
     }
 
     @Test
-    @DisplayName("MesaRep: Consultas de mesas libres, búsqueda por número y conversión segura de ID")
+    @DisplayName("MesaRep: Consultas de mesas libres, búsqueda por número, restaurante e ID seguro")
     void testMesaRepQueries() {
+        Mesa mesa = new Mesa();
+        mesa.setNum(1);
+        mesa.setOcupado(false);
+        mesa.setRestaurantId(1L);
+        mesaRep.save(mesa);
+
         List<Mesa> libres = mesaRep.findByOcupadoFalse();
-        assertFalse(libres.isEmpty(), "Deben existir mesas libres inicializadas");
+        assertFalse(libres.isEmpty(), "Deben existir mesas libres guardadas");
+
+        List<Mesa> porRestaurante = mesaRep.findByRestaurantId(1L);
+        assertFalse(porRestaurante.isEmpty());
 
         Optional<Mesa> mesa1 = mesaRep.findByNum(1);
         assertTrue(mesa1.isPresent());
