@@ -49,6 +49,24 @@ public class DevDataInitializer implements CommandLineRunner {
                     r.setCorreo("demo@rskitchen.com");
                     r.setContraseña(passwordEncoder.encode("demo123"));
                     r.setActivo(true);
+                    r.setPais("CO");
+                    r.setRazonSocial("Restaurante Demo S.A.S.");
+                    r.setEtiquetaIdFiscal("NIT");
+                    r.setIdentificacionFiscal("900.456.789-1");
+                    r.setDireccion("Calle 85 # 15-30");
+                    r.setCiudad("Bogotá D.C.");
+                    r.setTelefono("+57 601 555 0199");
+                    r.setRegimenFiscal("Impuesto Nacional al Consumo (INC)");
+                    r.setMoneda("COP");
+                    r.setSimboloMoneda("$");
+                    r.setImpuestoTipo("INC");
+                    r.setImpuestoPorcentaje(new java.math.BigDecimal("8.00"));
+                    r.setPrecioIncluyeImpuesto(true);
+                    r.setPropinaSugeridaPorcentaje(new java.math.BigDecimal("10.00"));
+                    r.setPrefijoFactura("POS-");
+                    r.setConsecutivoFactura(1L);
+                    r.setTituloDocumento("Comprobante de Consumo / POS");
+                    r.setPieLegal("Gracias por su visita. La propina es voluntaria (Ley 1935 de 2018).");
                     return restaurantRep.save(r);
                 });
 

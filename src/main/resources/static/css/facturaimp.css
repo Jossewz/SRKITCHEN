@@ -1,99 +1,273 @@
-/* --- parte de factura  --- */
+* {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(120deg, #78bcff, #ffffff);
-    color: #002244;
-    padding: 30px;
-    max-width: 800px;
-    margin: auto;
-}
-
-h1, h2 {
-    text-align: center;
-    color: #003366;
-}
-
-.info {
-    margin-bottom: 20px;
-    background-color: #ffffff;
+    margin: 0;
     padding: 20px;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Barra superior no imprimible */
+.toolbar {
+    max-width: 720px;
+    margin: 0 auto 20px auto;
+    padding: 12px 16px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.toolbar-group {
+    display: flex;
+    gap: 8px;
+}
+
+.toolbar button {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 51, 102, 0.1);
+    cursor: pointer;
+    transition: all 0.15s ease;
 }
 
-.info p {
-    margin: 5px 0;
-    font-size: 16px;
+.toolbar button:hover {
+    background: #e2e8f0;
 }
 
-table {
+.toolbar .btn-format.active {
+    background: #0c6780;
+    border-color: #0c6780;
+    color: #ffffff;
+}
+
+.toolbar .btn-primary {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+}
+
+.toolbar .btn-primary:hover {
+    background: #047857;
+}
+
+/* Contenedor de recibo */
+.receipt {
+    background: #ffffff;
+    color: #000000;
+    margin: 0 auto;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    border-radius: 4px;
+}
+
+/* Modo Ticket Térmico 80mm */
+body.mode-80mm .receipt {
+    width: 80mm;
+    max-width: 100%;
+    padding: 6mm 5mm;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+/* Modo Hoja A4 / PDF */
+body.mode-a4 .receipt {
+    width: 100%;
+    max-width: 210mm;
+    padding: 18mm 18mm;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.receipt-header {
+    text-align: center;
+}
+
+.receipt-logo {
+    max-height: 48px;
+    max-width: 140px;
+    object-fit: contain;
+    margin: 0 auto 6px auto;
+    display: block;
+}
+
+.brand-name {
+    margin: 0;
+    font-size: 1.35em;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.legal-sub {
+    margin: 2px 0;
+    font-size: 0.92em;
+    color: #1e293b;
+}
+
+.regime {
+    margin: 4px 0 0 0;
+    font-size: 0.85em;
+    font-weight: 700;
+}
+
+.resolution {
+    margin: 3px 0 0 0;
+    font-size: 0.78em;
+    color: #475569;
+}
+
+.divider {
+    border: 0;
+    border-top: 1px dashed #64748b;
+    margin: 10px 0;
+}
+
+.doc-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.doc-title {
+    font-size: 0.95em;
+    text-transform: uppercase;
+}
+
+.status-badge {
+    font-size: 0.78em;
+    font-weight: 800;
+    padding: 2px 6px;
+    border: 1px solid #000000;
+    border-radius: 3px;
+}
+
+.meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 10px;
+    font-size: 0.9em;
+}
+
+.customer-block {
+    margin-top: 8px;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    font-size: 0.88em;
+}
+
+.items-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
-    background-color: #ffffff;
-    box-shadow: 0 4px 8px rgba(0, 51, 102, 0.1);
+    font-size: 0.92em;
 }
 
-th, td {
-    border: 1px solid #b3d1ff;
-    padding: 10px;
+.items-table th {
+    border-bottom: 1px solid #000000;
+    padding: 4px 2px;
+    font-weight: 700;
+}
+
+.items-table td {
+    padding: 4px 2px;
+    vertical-align: top;
+}
+
+.col-desc {
+    text-align: left;
+}
+
+.col-qty {
     text-align: center;
+    width: 12%;
 }
 
-th {
-    background-color: #cce6ff;
-    color: #002244;
-}
-
-tbody tr:nth-child(even) {
-    background-color: #e6f0ff;
-}
-
-tbody tr:hover {
-    background-color: #d0e3ff;
-}
-
-.total {
-    font-weight: bold;
-    font-size: 18px;
+.col-num {
     text-align: right;
-    margin-top: 20px;
-    color: #003366;
+    white-space: nowrap;
 }
 
-.acciones {
+.totals,
+.payment-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.payment-info {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #94a3b8;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.95em;
+}
+
+.grand-total {
+    font-size: 1.25em;
+    font-weight: 800;
+    padding-top: 4px;
+    margin-top: 3px;
+    border-top: 1.5px solid #000000;
+}
+
+.receipt-footer {
     text-align: center;
-    margin-top: 30px;
+    font-size: 0.85em;
 }
 
-button {
-    background-color: #007acc;
-    color: white;
-    padding: 10px 20px;
-    font-size: 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
+.legal-footer {
+    margin: 4px 0;
 }
 
-button:hover {
-    background-color: #005c99;
+.powered {
+    margin: 6px 0 0 0;
+    font-size: 0.8em;
+    color: #475569;
 }
 
 @media print {
-    .acciones {
-        display: none;
-    }
-
     body {
-        background-color: white;
-        color: black;
+        background: #ffffff;
         padding: 0;
+        margin: 0;
     }
 
-    .info, table {
+    .no-print {
+        display: none !important;
+    }
+
+    .receipt {
         box-shadow: none;
-        border: none;
+        border-radius: 0;
+    }
+
+    body.mode-80mm .receipt {
+        width: 78mm;
+        padding: 2mm 3mm;
+    }
+
+    body.mode-a4 .receipt {
+        max-width: none;
+        padding: 12mm;
     }
 }

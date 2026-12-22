@@ -92,7 +92,9 @@ public class Security {
                                 "/producto",
                                 "/producto/**",
                                 "/productos",
-                                "/productos/**"
+                                "/productos/**",
+                                "/configuracion",
+                                "/configuracion/**"
                         ).hasAnyAuthority("ROLE_ADMIN", "ROLE_CREATOR")
                         // Protegidos para ADMIN, MESEROS y CREATOR
                         .requestMatchers(

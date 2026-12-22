@@ -134,4 +134,20 @@ class SecurityAuthorizationTest {
         mockMvc.perform(get("/api/restaurantes"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO NO puede acceder a /configuracion (recibe 403 Forbidden)")
+    void testMeseroForbiddenFromConfiguracion() throws Exception {
+        mockMvc.perform(get("/configuracion"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
+    @DisplayName("Usuario con ROLE_ADMIN sin restaurante activo es redirigido desde /configuracion")
+    void testAdminConfiguracionRedirectsWithoutTenant() throws Exception {
+        mockMvc.perform(get("/configuracion"))
+                .andExpect(status().is3xxRedirection());
+    }
 }

@@ -6,7 +6,9 @@ import com.example.rskitchen5.Model.Factura;
 import com.example.rskitchen5.Model.ItemPedido;
 import com.example.rskitchen5.Model.Mesa;
 import com.example.rskitchen5.Model.Pedido;
+import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Repository.*;
+import com.example.rskitchen5.Service.FacturacionFiscalService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +29,20 @@ public class MesaController {
     private final UserRep userRep;
     private final PlatilloRep platilloRep;
     private final FacturaRep facturaRep;
+    private final RestaurantRep restaurantRep;
+    private final FacturacionFiscalService facturacionFiscalService;
 
     @Autowired
     public MesaController(MesaRep mesaRepository, PedidoRep pedidoRep,
-                          UserRep userRep, PlatilloRep platilloRep, FacturaRep facturaRep) {
+                          UserRep userRep, PlatilloRep platilloRep, FacturaRep facturaRep,
+                          RestaurantRep restaurantRep, FacturacionFiscalService facturacionFiscalService) {
         this.mesaRepository = mesaRepository;
         this.pedidoRep = pedidoRep;
         this.userRep = userRep;
         this.platilloRep = platilloRep;
         this.facturaRep = facturaRep;
+        this.restaurantRep = restaurantRep;
+        this.facturacionFiscalService = facturacionFiscalService;
     }
 
     @GetMapping("")
@@ -199,6 +206,9 @@ public class MesaController {
         factura.setItems(allItems);
         factura.setTotal(totalMesa);
         factura.setRestaurantId(mesa.getRestaurantId());
+
+        Restaurant restaurant = restaurantRep.findById(restaurantId).orElse(null);
+        facturacionFiscalService.emitirFacturaParaRestaurante(factura, restaurant, allItems);
 
         facturaRep.save(factura);
 

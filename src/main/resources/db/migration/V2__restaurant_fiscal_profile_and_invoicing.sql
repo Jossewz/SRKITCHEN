@@ -1,0 +1,56 @@
+-- SRKITCHEN Fase 2A: Perfil fiscal/marca multi-país por restaurante + facturación inmutable con impuestos y propina
+
+ALTER TABLE restaurants
+    ADD COLUMN IF NOT EXISTS pais character varying(10) NOT NULL DEFAULT 'CO',
+    ADD COLUMN IF NOT EXISTS razon_social character varying(255),
+    ADD COLUMN IF NOT EXISTS etiqueta_id_fiscal character varying(30) NOT NULL DEFAULT 'NIT',
+    ADD COLUMN IF NOT EXISTS identificacion_fiscal character varying(60),
+    ADD COLUMN IF NOT EXISTS direccion character varying(255),
+    ADD COLUMN IF NOT EXISTS ciudad character varying(120),
+    ADD COLUMN IF NOT EXISTS telefono character varying(50),
+    ADD COLUMN IF NOT EXISTS regimen_fiscal character varying(120) DEFAULT 'Impuesto Nacional al Consumo (INC)',
+    ADD COLUMN IF NOT EXISTS moneda character varying(10) NOT NULL DEFAULT 'COP',
+    ADD COLUMN IF NOT EXISTS simbolo_moneda character varying(10) NOT NULL DEFAULT '$',
+    ADD COLUMN IF NOT EXISTS impuesto_tipo character varying(30) NOT NULL DEFAULT 'INC',
+    ADD COLUMN IF NOT EXISTS impuesto_porcentaje numeric(5,2) NOT NULL DEFAULT 8.00,
+    ADD COLUMN IF NOT EXISTS precio_incluye_impuesto boolean NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS propina_sugerida_porcentaje numeric(5,2) NOT NULL DEFAULT 10.00,
+    ADD COLUMN IF NOT EXISTS prefijo_factura character varying(20) NOT NULL DEFAULT 'POS-',
+    ADD COLUMN IF NOT EXISTS consecutivo_factura bigint NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS titulo_documento character varying(120) NOT NULL DEFAULT 'Comprobante de Consumo / POS',
+    ADD COLUMN IF NOT EXISTS resolucion_fiscal character varying(300),
+    ADD COLUMN IF NOT EXISTS pie_legal character varying(500) DEFAULT 'Gracias por su visita. La propina es voluntaria (Ley 1935 de 2018).',
+    ADD COLUMN IF NOT EXISTS logo_url character varying(500);
+
+ALTER TABLE facturas
+    ADD COLUMN IF NOT EXISTS numero_factura character varying(50),
+    ADD COLUMN IF NOT EXISTS subtotal numeric(12,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS descuento numeric(12,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS impuesto_tipo character varying(30),
+    ADD COLUMN IF NOT EXISTS impuesto_porcentaje numeric(5,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS impuesto_incluido boolean NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS impuesto_monto numeric(12,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS propina numeric(12,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS monto_recibido numeric(12,2),
+    ADD COLUMN IF NOT EXISTS cambio numeric(12,2),
+    ADD COLUMN IF NOT EXISTS metodo_pago character varying(60),
+    ADD COLUMN IF NOT EXISTS restaurante_nombre character varying(255),
+    ADD COLUMN IF NOT EXISTS restaurante_razon_social character varying(255),
+    ADD COLUMN IF NOT EXISTS restaurante_etiqueta_id_fiscal character varying(30),
+    ADD COLUMN IF NOT EXISTS restaurante_id_fiscal character varying(60),
+    ADD COLUMN IF NOT EXISTS restaurante_direccion character varying(255),
+    ADD COLUMN IF NOT EXISTS restaurante_ciudad character varying(120),
+    ADD COLUMN IF NOT EXISTS restaurante_telefono character varying(50),
+    ADD COLUMN IF NOT EXISTS restaurante_regimen character varying(120),
+    ADD COLUMN IF NOT EXISTS restaurante_moneda character varying(10),
+    ADD COLUMN IF NOT EXISTS restaurante_simbolo_moneda character varying(10),
+    ADD COLUMN IF NOT EXISTS titulo_documento character varying(120),
+    ADD COLUMN IF NOT EXISTS resolucion_fiscal character varying(300),
+    ADD COLUMN IF NOT EXISTS pie_legal character varying(500),
+    ADD COLUMN IF NOT EXISTS restaurante_logo_url character varying(500),
+    ADD COLUMN IF NOT EXISTS cliente_nombre character varying(150),
+    ADD COLUMN IF NOT EXISTS cliente_documento character varying(60),
+    ADD COLUMN IF NOT EXISTS cliente_correo character varying(150);
+
+ALTER TABLE facturas
+    ADD CONSTRAINT uk_facturas_restaurant_numero UNIQUE (restaurant_id, numero_factura);

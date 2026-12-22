@@ -1,7 +1,9 @@
 package com.example.rskitchen5.Controller;
 
 import com.example.rskitchen5.Model.Factura;
+import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Repository.FacturaRep;
+import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Security.TenantContext;
 import com.example.rskitchen5.Service.FacturaService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,8 +23,12 @@ public class FacturaController {
 
     @Autowired
     private FacturaRep facturaRep;
+
     @Autowired
     private FacturaService facturaService;
+
+    @Autowired
+    private RestaurantRep restaurantRep;
 
     @GetMapping({ "", "/{id}" })
     public String mostrarFacturasOFactura(
@@ -50,7 +56,10 @@ public class FacturaController {
     }
 
     @GetMapping("/imprimir/{id}")
-    public String imprimirFactura(@PathVariable String id, Model model) {
+    public String imprimirFactura(
+            @PathVariable String id,
+            @RequestParam(defaultValue = "false") boolean autoPrint,
+            Model model) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
         if (restaurantId == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada");
@@ -59,7 +68,10 @@ public class FacturaController {
         if (factura == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada");
         }
+        Restaurant restaurant = restaurantRep.findById(restaurantId).orElse(null);
         model.addAttribute("factura", factura);
+        model.addAttribute("restaurant", restaurant);
+        model.addAttribute("autoPrint", autoPrint);
         return "factura-imprimir";
     }
 
@@ -73,8 +85,9 @@ public class FacturaController {
         if (factura == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada");
         }
+        Restaurant restaurant = restaurantRep.findById(restaurantId).orElse(null);
         model.addAttribute("factura", factura);
+        model.addAttribute("restaurant", restaurant);
         return "fragments/detalle-factura :: detalle";
     }
-
 }

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/base :: html(~{::content}, 'configuracion', 'Configuración Fiscal y Marca')}">
+
+<head>
+    <title>Configuración Fiscal – SR Kitchen</title>
+</head>
+
+<body>
+
+<th:block th:fragment="content">
+    <script th:inline="javascript">
+        window.rskConfigInit = function() {
+            return {
+                nombre: /*[[${restaurant.nombre ?: ''}]]*/ '',
+                razonSocial: /*[[${restaurant.razonSocial ?: ''}]]*/ '',
+                pais: /*[[${restaurant.pais ?: 'CO'}]]*/ 'CO',
+                etiquetaIdFiscal: /*[[${restaurant.etiquetaIdFiscal ?: 'NIT'}]]*/ 'NIT',
+                identificacionFiscal: /*[[${restaurant.identificacionFiscal ?: ''}]]*/ '',
+                direccion: /*[[${restaurant.direccion ?: ''}]]*/ '',
+                ciudad: /*[[${restaurant.ciudad ?: ''}]]*/ '',
+                telefono: /*[[${restaurant.telefono ?: ''}]]*/ '',
+                regimenFiscal: /*[[${restaurant.regimenFiscal ?: ''}]]*/ '',
+                moneda: /*[[${restaurant.moneda ?: 'COP'}]]*/ 'COP',
+                simboloMoneda: /*[[${restaurant.simboloMoneda ?: '$'}]]*/ '$',
+                impuestoTipo: /*[[${restaurant.impuestoTipo ?: 'INC'}]]*/ 'INC',
+                impuestoPorcentaje: Number(/*[[${restaurant.impuestoPorcentaje}]]*/ 8),
+                precioIncluyeImpuesto: /*[[${restaurant.precioIncluyeImpuesto}]]*/ true,
+                propinaSugeridaPorcentaje: Number(/*[[${restaurant.propinaSugeridaPorcentaje}]]*/ 10),
+                prefijoFactura: /*[[${restaurant.prefijoFactura ?: 'POS-'}]]*/ 'POS-',
+                consecutivoFactura: Number(/*[[${restaurant.consecutivoFactura}]]*/ 1),
+                tituloDocumento: /*[[${restaurant.tituloDocumento ?: 'Comprobante de Consumo / POS'}]]*/ 'Comprobante de Consumo / POS',
+                resolucionFiscal: /*[[${restaurant.resolucionFiscal ?: ''}]]*/ '',
+                pieLegal: /*[[${restaurant.pieLegal ?: ''}]]*/ '',
+                logoUrl: /*[[${restaurant.logoUrl ?: ''}]]*/ '',
+                aplicarPreset(preset) {
+                    if (preset === 'CO_INC') {
+                        this.pais = 'CO';
+                        this.etiquetaIdFiscal = 'NIT';
+                        this.moneda = 'COP';
+                        this.simboloMoneda = '$';
+                        this.impuestoTipo = 'INC';
+                        this.impuestoPorcentaje = 8.00;
+                        this.precioIncluyeImpuesto = true;
+                        this.propinaSugeridaPorcentaje = 10.00;
+                        this.regimenFiscal = 'Impuesto Nacional al Consumo (INC)';
+                        this.prefijoFactura = 'POS-';
+                        this.tituloDocumento = 'Comprobante de Consumo / POS';
+                        this.pieLegal = 'Gracias por su visita. La propina es voluntaria (Ley 1935 de 2018).';
+                    } else if (preset === 'CO_IVA') {
+                        this.pais = 'CO';
+                        this.etiquetaIdFiscal = 'NIT';
+                        this.moneda = 'COP';
+                        this.simboloMoneda = '$';
+                        this.impuestoTipo = 'IVA';
+                        this.impuestoPorcentaje = 19.00;
+                        this.precioIncluyeImpuesto = true;
+                        this.propinaSugeridaPorcentaje = 10.00;
+                        this.regimenFiscal = 'Responsable de IVA';
+                        this.prefijoFactura = 'FAC-';
+                        this.tituloDocumento = 'Factura de Venta / POS';
+                        this.pieLegal = 'Gracias por su visita. La propina es voluntaria (Ley 1935 de 2018).';
+                    } else if (preset === 'CO_NO_RESP') {
+                        this.pais = 'CO';
+                        this.etiquetaIdFiscal = 'NIT';
+                        this.moneda = 'COP';
+                        this.simboloMoneda = '$';
+                        this.impuestoTipo = 'EXENTO';
+                        this.impuestoPorcentaje = 0.00;
+                        this.precioIncluyeImpuesto = true;
+                        this.propinaSugeridaPorcentaje = 0.00;
+                        this.regimenFiscal = 'No responsable de IVA / INC';
+                        this.prefijoFactura = 'POS-';
+                        this.tituloDocumento = 'Cuenta de Cobro / Comprobante';
+                        this.pieLegal = 'Documento no constituye factura electrónica de venta. Gracias por su visita.';
+                    } else if (preset === 'ES_IVA10') {
+                        this.pais = 'ES';
+                        this.etiquetaIdFiscal = 'NIF/CIF';
+                        this.moneda = 'EUR';
+                        this.simboloMoneda = '€';
+                        this.impuestoTipo = 'IVA';
+                        this.impuestoPorcentaje = 10.00;
+                        this.precioIncluyeImpuesto = true;
+                        this.propinaSugeridaPorcentaje = 0.00;
+                        this.regimenFiscal = 'Régimen General IVA (Hostelería)';
+                        this.prefijoFactura = 'FS-';
+                        this.tituloDocumento = 'Factura Simplificada';
+                        this.pieLegal = 'IVA incluido conforme a la normativa vigente en España. Gracias por su visita.';
+                    } else if (preset === 'ES_IVA21') {
+                        this.pais = 'ES';
+                        this.etiquetaIdFiscal = 'NIF/CIF';
+                        this.moneda = 'EUR';
+                        this.simboloMoneda = '€';
+                        this.impuestoTipo = 'IVA';
+                        this.impuestoPorcentaje = 21.00;
+                        this.precioIncluyeImpuesto = true;
+                        this.propinaSugeridaPorcentaje = 0.00;
+                        this.regimenFiscal = 'Régimen General IVA';
+                        this.prefijoFactura = 'FS-';
+                        this.tituloDocumento = 'Factura Simplificada';
+                        this.pieLegal = 'IVA incluido conforme a la normativa vigente en España. Gracias por su visita.';
+                    }
+                }
+            };
+        };
+    </script>
+    <div class="space-y-6" x-data="rskConfigInit()">
+
+        <!-- Cabecera -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+            <div>
+                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight">Configuración Fiscal y Facturación</h1>
+                <p class="text-xs sm:text-sm text-slate-500">Define los datos legales, moneda, impuestos (Colombia / España), propina y numeración de tickets para tu restaurante</p>
+            </div>
+        </div>
+
+        <!-- Presets rápidos por país -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+            <div class="flex items-center gap-2 mb-3">
+                <i data-lucide="globe" class="size-4 text-[#0c6780]"></i>
+                <h2 class="text-sm font-bold text-slate-800">Plantillas Fiscales Rápidas (1 clic)</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" @click="aplicarPreset('CO_INC')"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-[#0c6780] hover:text-[#0c6780] text-xs font-bold text-slate-700 transition-all cursor-pointer">
+                    🇨🇴 Colombia — INC 8% (Restaurantes)
+                </button>
+                <button type="button" @click="aplicarPreset('CO_IVA')"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-[#0c6780] hover:text-[#0c6780] text-xs font-bold text-slate-700 transition-all cursor-pointer">
+                    🇨🇴 Colombia — IVA 19%
+                </button>
+                <button type="button" @click="aplicarPreset('CO_NO_RESP')"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-[#0c6780] hover:text-[#0c6780] text-xs font-bold text-slate-700 transition-all cursor-pointer">
+                    🇨🇴 Colombia — No Responsable (0%)
+                </button>
+                <button type="button" @click="aplicarPreset('ES_IVA10')"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-600 hover:text-amber-700 text-xs font-bold text-slate-700 transition-all cursor-pointer">
+                    🇪🇸 España — IVA Hostelería 10%
+                </button>
+                <button type="button" @click="aplicarPreset('ES_IVA21')"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-600 hover:text-amber-700 text-xs font-bold text-slate-700 transition-all cursor-pointer">
+                    🇪🇸 España — IVA General 21%
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Formulario Principal -->
+            <form th:action="@{/configuracion}" method="post" class="lg:col-span-2 space-y-6">
+
+                <!-- 1. Identidad y Datos Legales -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
+                    <h3 class="text-base font-bold font-jakarta text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <i data-lucide="building-2" class="size-4 text-[#0c6780]"></i>
+                        <span>Datos Legales del Restaurante</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Comercial *</label>
+                            <input type="text" name="nombre" x-model="nombre" required
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Razón Social</label>
+                            <input type="text" name="razonSocial" x-model="razonSocial" placeholder="Ej. Mi Restaurante S.A.S. / S.L."
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">País</label>
+                            <select name="pais" x-model="pais"
+                                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                                <option value="CO">Colombia (CO)</option>
+                                <option value="ES">España (ES)</option>
+                                <option value="MX">México (MX)</option>
+                                <option value="US">Estados Unidos (US)</option>
+                                <option value="OTHER">Otro</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Etiqueta ID</label>
+                                <input type="text" name="etiquetaIdFiscal" x-model="etiquetaIdFiscal" placeholder="NIT"
+                                       class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Identificación Fiscal</label>
+                                <input type="text" name="identificacionFiscal" x-model="identificacionFiscal" placeholder="900.123.456-7 / B12345678"
+                                       class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Dirección</label>
+                            <input type="text" name="direccion" x-model="direccion" placeholder="Calle 10 # 20-30"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ciudad / Provincia</label>
+                            <input type="text" name="ciudad" x-model="ciudad" placeholder="Bogotá D.C. / Madrid"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono</label>
+                            <input type="text" name="telefono" x-model="telefono" placeholder="+57 601 555 0199"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">URL de Logo (opcional)</label>
+                            <input type="text" name="logoUrl" x-model="logoUrl" placeholder="https://.../logo.png"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Régimen Tributario</label>
+                            <input type="text" name="regimenFiscal" x-model="regimenFiscal"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Moneda, Impuestos y Propina -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
+                    <h3 class="text-base font-bold font-jakarta text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <i data-lucide="percent" class="size-4 text-[#0c6780]"></i>
+                        <span>Moneda, Impuestos y Propina</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Moneda (ISO)</label>
+                            <input type="text" name="moneda" x-model="moneda" maxlength="10"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Símbolo</label>
+                            <input type="text" name="simboloMoneda" x-model="simboloMoneda" maxlength="10"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Impuesto</label>
+                            <select name="impuestoTipo" x-model="impuestoTipo"
+                                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                                <option value="INC">INC (Impoconsumo)</option>
+                                <option value="IVA">IVA</option>
+                                <option value="EXENTO">Exento / No responsable</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Porcentaje Impuesto (%)</label>
+                            <input type="number" step="0.01" min="0" max="50" name="impuestoPorcentaje" x-model="impuestoPorcentaje"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Propina Sugerida (%)</label>
+                            <input type="number" step="0.01" min="0" max="30" name="propinaSugeridaPorcentaje" x-model="propinaSugeridaPorcentaje"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div class="flex items-end pb-1.5">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                                <input type="checkbox" name="precioIncluyeImpuesto" value="true" x-model="precioIncluyeImpuesto"
+                                       class="size-4 rounded accent-[#0c6780]">
+                                <span>Precios de carta incluyen impuesto</span>
+                            </label>
+                            <input type="hidden" name="_precioIncluyeImpuesto" value="on">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Numeración y Textos Legales -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
+                    <h3 class="text-base font-bold font-jakarta text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <i data-lucide="file-text" class="size-4 text-[#0c6780]"></i>
+                        <span>Numeración y Pie Legal</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Prefijo</label>
+                            <input type="text" name="prefijoFactura" x-model="prefijoFactura" maxlength="20"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Próximo Consecutivo</label>
+                            <input type="number" min="1" name="consecutivoFactura" x-model="consecutivoFactura"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Título del Documento</label>
+                            <input type="text" name="tituloDocumento" x-model="tituloDocumento" maxlength="120"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Resolución / Autorización Fiscal (opcional)</label>
+                            <input type="text" name="resolucionFiscal" x-model="resolucionFiscal"
+                                   placeholder="Ej. Resolución DIAN No. ... (cuando aplique)"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Pie Legal del Ticket</label>
+                            <textarea name="pieLegal" x-model="pieLegal" rows="2"
+                                      class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0c6780] hover:bg-[#095166] text-white text-sm font-bold shadow-md transition-all cursor-pointer"
+                            style="background-color: #0c6780; color: #ffffff;">
+                        <i data-lucide="save" class="size-4"></i>
+                        <span>Guardar Configuración Fiscal</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Vista Previa en Vivo del Ticket -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-24 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+                        <i data-lucide="eye" class="size-3.5"></i>
+                        <span>Vista previa del encabezado</span>
+                    </div>
+                    <div class="border border-dashed border-slate-300 rounded-xl p-4 font-mono text-xs text-slate-800 space-y-1 text-center bg-slate-50/40">
+                        <template x-if="logoUrl">
+                            <img :src="logoUrl" alt="Logo" class="h-10 mx-auto mb-2 object-contain">
+                        </template>
+                        <div class="font-extrabold text-sm uppercase" x-text="nombre || 'Tu Restaurante'"></div>
+                        <div class="text-[11px] text-slate-600" x-show="razonSocial" x-text="razonSocial"></div>
+                        <div class="text-[11px]" x-show="identificacionFiscal">
+                            <span x-text="etiquetaIdFiscal"></span>: <span x-text="identificacionFiscal"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-600" x-show="direccion || ciudad">
+                            <span x-text="direccion"></span><span x-show="direccion && ciudad">, </span><span x-text="ciudad"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-600" x-show="telefono">Tel: <span x-text="telefono"></span></div>
+                        <div class="text-[10px] text-slate-500 pt-1" x-show="regimenFiscal" x-text="regimenFiscal"></div>
+                        <div class="border-t border-dashed border-slate-300 my-2 pt-2">
+                            <div class="font-bold uppercase" x-text="tituloDocumento"></div>
+                            <div class="text-[11px]">No. <span x-text="prefijoFactura + String(consecutivoFactura || 1).padStart(4, '0')"></span></div>
+                        </div>
+                        <div class="border-t border-dashed border-slate-300 my-2 pt-2 text-left text-[11px] space-y-0.5">
+                            <div class="flex justify-between">
+                                <span>Ejemplo consumo</span>
+                                <span x-text="simboloMoneda + '100.00'"></span>
+                            </div>
+                            <div class="flex justify-between text-slate-500">
+                                <span x-text="impuestoTipo + ' (' + impuestoPorcentaje + '% ' + (precioIncluyeImpuesto ? 'incl.' : 'adic.') + ')'"></span>
+                                <span x-text="moneda"></span>
+                            </div>
+                            <div class="flex justify-between text-slate-500" x-show="Number(propinaSugeridaPorcentaje) > 0">
+                                <span>Propina sugerida</span>
+                                <span x-text="propinaSugeridaPorcentaje + '%'"></span>
+                            </div>
+                        </div>
+                        <div class="border-t border-dashed border-slate-300 mt-2 pt-2 text-[10px] text-slate-500 italic" x-text="pieLegal"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>
