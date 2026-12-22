@@ -18,10 +18,32 @@
              filterStatus: 'all',
              showCreateModal: false,
              showEditModal: false,
+             showPlanModal: false,
              editData: { id: null, nombre: '', correo: '', nuevaPassword: '' },
+             planData: { id: null, nombre: '', planCodigo: 'TRIAL', estadoSuscripcion: 'TRIAL', suscripcionVenceEn: '', maxMesas: 15, maxMeseros: 5, maxConsultasIaMes: 100 },
              openEdit(id, nombre, correo) {
                  this.editData = { id: id, nombre: nombre, correo: correo, nuevaPassword: '' };
                  this.showEditModal = true;
+             },
+             openPlan(ds) {
+                 this.planData = {
+                     id: ds.id,
+                     nombre: ds.nombre,
+                     planCodigo: ds.plan || 'TRIAL',
+                     estadoSuscripcion: ds.estado || 'TRIAL',
+                     suscripcionVenceEn: ds.vence || '',
+                     maxMesas: Number(ds.maxMesas) || 15,
+                     maxMeseros: Number(ds.maxMeseros) || 5,
+                     maxConsultasIaMes: Number(ds.maxIa) || 100
+                 };
+                 this.showPlanModal = true;
+             },
+             aplicarPresetPlan(codigo) {
+                 this.planData.planCodigo = codigo;
+                 if (codigo === 'TRIAL') { this.planData.maxMesas = 15; this.planData.maxMeseros = 5; this.planData.maxConsultasIaMes = 100; }
+                 else if (codigo === 'BASICO') { this.planData.maxMesas = 20; this.planData.maxMeseros = 8; this.planData.maxConsultasIaMes = 200; }
+                 else if (codigo === 'PRO') { this.planData.maxMesas = 60; this.planData.maxMeseros = 25; this.planData.maxConsultasIaMes = 1000; }
+                 else if (codigo === 'ENTERPRISE') { this.planData.maxMesas = 500; this.planData.maxMeseros = 200; this.planData.maxConsultasIaMes = 10000; }
              },
              matches(nombre, correo, activo) {
                  const q = this.search.trim().toLowerCase();
@@ -194,8 +216,29 @@
 
                         <div class="flex items-center gap-2 py-2 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
                             <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            <span class="font-medium text-slate-500">Rol Sistema:</span>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-[#0c6780]">ADMIN</span>
+                            <span class="font-medium text-slate-500">Plan SaaS:</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-[#0c6780]"
+                                  th:text="${rest.planCodigo}">TRIAL</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ml-auto"
+                                  th:classappend="${rest.estadoSuscripcion == 'ACTIVA'} ? 'bg-emerald-100 text-emerald-800' : (${rest.estadoSuscripcion == 'SUSPENDIDA'} ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')"
+                                  th:text="${rest.estadoSuscripcion}">TRIAL</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-between">
+                                <span>Límites</span>
+                                <strong class="text-slate-900" th:text="${rest.maxMesas + 'M / ' + rest.maxMeseros + 'E'}">15M / 5E</strong>
+                            </div>
+                            <div class="py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-between">
+                                <span>IA mes</span>
+                                <strong class="text-[#0c6780]" th:text="${rest.consultasIaMesActual + '/' + rest.maxConsultasIaMes}">0/100</strong>
+                            </div>
+                        </div>
+
+                        <div th:if="${rest.suscripcionVenceEn != null}" class="text-[11px] text-slate-500 px-1 flex items-center gap-1.5">
+                            <i data-lucide="calendar" class="w-3 h-3 text-slate-400"></i>
+                            <span>Vence:</span>
+                            <strong class="text-slate-700" th:text="${#temporals.format(rest.suscripcionVenceEn, 'yyyy-MM-dd')}">2026-12-31</strong>
                         </div>
                     </div>
                 </div>
@@ -209,9 +252,25 @@
                             th:data-nombre="${rest.nombre}"
                             th:data-correo="${rest.correo}"
                             @click="openEdit($el.dataset.id, $el.dataset.nombre, $el.dataset.correo)"
-                            class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs transition-all cursor-pointer">
+                            class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs transition-all cursor-pointer">
                         <i data-lucide="pencil" class="w-3.5 h-3.5 text-[#0c6780]"></i>
                         <span>Editar</span>
+                    </button>
+
+                    <!-- Botón Plan SaaS -->
+                    <button type="button"
+                            th:data-id="${rest.id}"
+                            th:data-nombre="${rest.nombre}"
+                            th:data-plan="${rest.planCodigo}"
+                            th:data-estado="${rest.estadoSuscripcion}"
+                            th:data-vence="${rest.suscripcionVenceEn != null ? #temporals.format(rest.suscripcionVenceEn, 'yyyy-MM-dd') : ''}"
+                            th:data-max-mesas="${rest.maxMesas}"
+                            th:data-max-meseros="${rest.maxMeseros}"
+                            th:data-max-ia="${rest.maxConsultasIaMes}"
+                            @click="openPlan($el.dataset)"
+                            class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-sky-50 border border-sky-200 hover:bg-sky-100 text-[#0c6780] text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        <i data-lucide="crown" class="w-3.5 h-3.5 text-[#0c6780]"></i>
+                        <span>Plan</span>
                     </button>
 
                     <!-- Botón Toggle Estado (Activar / Desactivar) -->
@@ -422,6 +481,130 @@
                                 class="px-4 py-2 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                                 style="background-color: #0c6780; color: #ffffff;">
                             Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════
+             7. MODAL ALPINO: GESTIONAR PLAN SAAS Y CUOTAS
+             ══════════════════════════════════════════════════════════ -->
+        <div x-show="showPlanModal"
+             x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             @keydown.escape.window="showPlanModal = false">
+
+            <div @click.outside="showPlanModal = false"
+                 x-show="showPlanModal"
+                 x-transition
+                 class="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="crown" class="w-5 h-5 stroke-[2]"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold font-jakarta text-slate-900">Plan SaaS y Cuotas</h2>
+                            <p class="text-xs text-slate-500" x-text="planData.nombre"></p>
+                        </div>
+                    </div>
+                    <button type="button"
+                            @click="showPlanModal = false"
+                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Presets rápidos -->
+                <div class="mb-4">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Plantillas de Plan</span>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" @click="aplicarPresetPlan('TRIAL')"
+                                class="py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer"
+                                :class="planData.planCodigo === 'TRIAL' ? 'bg-[#0c6780] text-white border-[#0c6780]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
+                            TRIAL
+                        </button>
+                        <button type="button" @click="aplicarPresetPlan('BASICO')"
+                                class="py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer"
+                                :class="planData.planCodigo === 'BASICO' ? 'bg-[#0c6780] text-white border-[#0c6780]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
+                            BASICO
+                        </button>
+                        <button type="button" @click="aplicarPresetPlan('PRO')"
+                                class="py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer"
+                                :class="planData.planCodigo === 'PRO' ? 'bg-[#0c6780] text-white border-[#0c6780]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
+                            PRO
+                        </button>
+                        <button type="button" @click="aplicarPresetPlan('ENTERPRISE')"
+                                class="py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer"
+                                :class="planData.planCodigo === 'ENTERPRISE' ? 'bg-[#0c6780] text-white border-[#0c6780]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
+                            ENTERPRISE
+                        </button>
+                    </div>
+                </div>
+
+                <form th:action="@{/admin/restaurantes/plan}" method="post" class="space-y-4">
+                    <input type="hidden" name="id" :value="planData.id">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Código de Plan</label>
+                            <select name="planCodigo" x-model="planData.planCodigo"
+                                    class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                                <option value="TRIAL">TRIAL</option>
+                                <option value="BASICO">BASICO</option>
+                                <option value="PRO">PRO</option>
+                                <option value="ENTERPRISE">ENTERPRISE</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Estado Suscripción</label>
+                            <select name="estadoSuscripcion" x-model="planData.estadoSuscripcion"
+                                    class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                                <option value="TRIAL">TRIAL</option>
+                                <option value="ACTIVA">ACTIVA</option>
+                                <option value="MOROSA">MOROSA</option>
+                                <option value="SUSPENDIDA">SUSPENDIDA</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">Fecha de Vencimiento (Opcional)</label>
+                        <input type="date" name="suscripcionVenceEn" x-model="planData.suscripcionVenceEn"
+                               class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Máx. Mesas</label>
+                            <input type="number" min="1" name="maxMesas" x-model="planData.maxMesas" required
+                                   class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">Máx. Meseros</label>
+                            <input type="number" min="1" name="maxMeseros" x-model="planData.maxMeseros" required
+                                   class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1">IA / Mes</label>
+                            <input type="number" min="0" name="maxConsultasIaMes" x-model="planData.maxConsultasIaMes" required
+                                   class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-[#0c6780]">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button"
+                                @click="showPlanModal = false"
+                                class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                                style="background-color: #0c6780; color: #ffffff;">
+                            Guardar Plan
                         </button>
                     </div>
                 </form>

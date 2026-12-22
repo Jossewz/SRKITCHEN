@@ -63,6 +63,15 @@
                 </div>
             </div>
 
+            <!-- Alerta de Restablecimiento de Contraseña -->
+            <div th:if="${param.reset}" class="mb-5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <div>
+                    <strong class="block">Contraseña restablecida</strong>
+                    <span class="text-emerald-700 font-normal">Ya puedes ingresar con tu nueva contraseña.</span>
+                </div>
+            </div>
+
             <!-- Alerta de Error de Autenticación (dinámica via JS) -->
             <div id="loginError" style="display:none" class="mb-5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs">
                 <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
@@ -103,6 +112,12 @@
                            autocomplete="current-password"
                            placeholder="••••••••"
                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780] transition-all">
+                </div>
+
+                <div class="text-right">
+                    <a th:href="@{/recuperar-password}" class="text-xs font-semibold text-[#0c6780] hover:underline">
+                        ¿Olvidaste tu contraseña?
+                    </a>
                 </div>
 
                 <!-- Botón de Envío de Alto Contraste -->

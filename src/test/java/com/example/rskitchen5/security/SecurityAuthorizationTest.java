@@ -9,6 +9,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -184,5 +185,41 @@ class SecurityAuthorizationTest {
         mockMvc.perform(get("/caja"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("caja"));
+    }
+
+    @Test
+    @DisplayName("Rutas de recuperación de contraseña deben ser públicas")
+    void testPasswordResetRoutesArePublic() throws Exception {
+        mockMvc.perform(get("/recuperar-password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("recuperar-password"));
+        mockMvc.perform(get("/restablecer-password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("restablecer-password"));
+    }
+
+    @Test
+    @DisplayName("Ruta /cuenta/password sin autenticar redirige a /login")
+    void testChangePasswordRequiresAuth() throws Exception {
+        mockMvc.perform(get("/cuenta/password"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO puede acceder a /cuenta/password")
+    void testMeseroCanAccessChangePassword() throws Exception {
+        mockMvc.perform(get("/cuenta/password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("cambiar-password"));
+    }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO NO puede emitir factura electrónica (403 Forbidden)")
+    void testMeseroForbiddenFromEmitirElectronica() throws Exception {
+        mockMvc.perform(post("/factura/emitir-electronica/1"))
+                .andExpect(status().isForbidden());
     }
 }

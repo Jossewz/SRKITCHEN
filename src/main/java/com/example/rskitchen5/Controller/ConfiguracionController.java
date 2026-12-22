@@ -1,7 +1,9 @@
 package com.example.rskitchen5.Controller;
 
 import com.example.rskitchen5.Model.Restaurant;
+import com.example.rskitchen5.Repository.MesaRep;
 import com.example.rskitchen5.Repository.RestaurantRep;
+import com.example.rskitchen5.Repository.UserRep;
 import com.example.rskitchen5.Security.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -25,6 +27,12 @@ public class ConfiguracionController {
     @Autowired
     private RestaurantRep restaurantRep;
 
+    @Autowired
+    private MesaRep mesaRep;
+
+    @Autowired
+    private UserRep userRep;
+
     @GetMapping
     public String mostrarConfiguracion(Model model, RedirectAttributes redirect) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
@@ -38,6 +46,8 @@ public class ConfiguracionController {
             return "redirect:/home";
         }
         model.addAttribute("restaurant", restaurant);
+        model.addAttribute("mesasActuales", mesaRep.findByRestaurantId(restaurantId).size());
+        model.addAttribute("meserosActuales", userRep.findMeserosByRestaurantId(restaurantId).size());
         return "configuracion";
     }
 
@@ -81,6 +91,15 @@ public class ConfiguracionController {
         restaurant.setResolucionFiscal(trimOrNull(form.getResolucionFiscal()));
         restaurant.setPieLegal(trimOrNull(form.getPieLegal()));
         restaurant.setLogoUrl(trimOrNull(form.getLogoUrl()));
+
+        // Configuración de facturación electrónica (no permitir modificar plan ni cuotas desde aquí)
+        restaurant.setFeHabilitada(form.isFeHabilitada());
+        restaurant.setFeProveedor(nonBlankOrDefault(form.getFeProveedor(), "SIMULADO").toUpperCase());
+        restaurant.setFeAmbiente(nonBlankOrDefault(form.getFeAmbiente(), "PRUEBAS").toUpperCase());
+        restaurant.setFeEndpointUrl(trimOrNull(form.getFeEndpointUrl()));
+        if (form.getFeApiKey() != null && !form.getFeApiKey().isBlank()) {
+            restaurant.setFeApiKey(form.getFeApiKey().trim());
+        }
 
         restaurantRep.save(restaurant);
         redirect.addFlashAttribute("mensajeExito", "Configuración fiscal y de facturación guardada correctamente.");

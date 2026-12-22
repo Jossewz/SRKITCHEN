@@ -3,7 +3,9 @@ package com.example.rskitchen5.Controller;
 import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Repository.UserRep;
+import com.example.rskitchen5.Service.SaasPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -11,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,6 +30,9 @@ public class RestaurantWebController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private SaasPlanService saasPlanService;
 
     @GetMapping
     public String listarRestaurantes(Model model) {
@@ -134,6 +140,40 @@ public class RestaurantWebController {
             redirect.addFlashAttribute("mensajeExito", "Restaurante '" + restaurant.getNombre() + "' " + accion + " correctamente");
         } catch (Exception e) {
             redirect.addFlashAttribute("mensajeError", "Error al cambiar estado: " + e.getMessage());
+        }
+        return "redirect:/admin/restaurantes";
+    }
+
+    @PostMapping("/plan")
+    public String actualizarPlan(@RequestParam("id") Long id,
+                                 @RequestParam("planCodigo") String planCodigo,
+                                 @RequestParam("estadoSuscripcion") String estadoSuscripcion,
+                                 @RequestParam(value = "suscripcionVenceEn", required = false)
+                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate suscripcionVenceEn,
+                                 @RequestParam("maxMesas") Integer maxMesas,
+                                 @RequestParam("maxMeseros") Integer maxMeseros,
+                                 @RequestParam("maxConsultasIaMes") Integer maxConsultasIaMes,
+                                 RedirectAttributes redirect) {
+        try {
+            Optional<Restaurant> optionalRest = restaurantRep.findById(id);
+            if (optionalRest.isEmpty()) {
+                redirect.addFlashAttribute("mensajeError", "Restaurante no encontrado");
+                return "redirect:/admin/restaurantes";
+            }
+
+            Restaurant restaurant = optionalRest.get();
+            restaurant.setPlanCodigo(planCodigo != null && !planCodigo.isBlank() ? planCodigo.trim().toUpperCase() : "TRIAL");
+            restaurant.setEstadoSuscripcion(estadoSuscripcion != null && !estadoSuscripcion.isBlank() ? estadoSuscripcion.trim().toUpperCase() : "TRIAL");
+            restaurant.setSuscripcionVenceEn(suscripcionVenceEn);
+            restaurant.setMaxMesas(maxMesas != null && maxMesas >= 1 ? maxMesas : 15);
+            restaurant.setMaxMeseros(maxMeseros != null && maxMeseros >= 1 ? maxMeseros : 5);
+            restaurant.setMaxConsultasIaMes(maxConsultasIaMes != null && maxConsultasIaMes >= 0 ? maxConsultasIaMes : 100);
+
+            restaurantRep.save(restaurant);
+            redirect.addFlashAttribute("mensajeExito",
+                    "Plan " + restaurant.getPlanCodigo() + " actualizado para '" + restaurant.getNombre() + "'");
+        } catch (Exception e) {
+            redirect.addFlashAttribute("mensajeError", "Error al actualizar plan: " + e.getMessage());
         }
         return "redirect:/admin/restaurantes";
     }

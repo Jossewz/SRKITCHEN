@@ -8,6 +8,7 @@ import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Security.TenantContext;
 import com.example.rskitchen5.Security.UserPrincipal;
 import com.example.rskitchen5.Service.FacturaService;
+import com.example.rskitchen5.Service.FacturacionElectronicaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +36,9 @@ public class FacturaController {
 
     @Autowired
     private RestaurantRep restaurantRep;
+
+    @Autowired
+    private FacturacionElectronicaService facturacionElectronicaService;
 
     @GetMapping({ "", "/{id}" })
     public String mostrarFacturasOFactura(
@@ -129,6 +133,23 @@ public class FacturaController {
         facturaRep.save(factura);
 
         redirect.addFlashAttribute("mensajeExito", "Factura " + factura.getFolioVisible() + " anulada correctamente.");
+        return "redirect:/factura";
+    }
+
+    @PostMapping("/emitir-electronica/{id}")
+    public String emitirElectronica(@PathVariable String id, RedirectAttributes redirect) {
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+            return "redirect:/factura";
+        }
+        try {
+            Factura factura = facturacionElectronicaService.emitirFacturaElectronica(id, restaurantId);
+            redirect.addFlashAttribute("mensajeExito",
+                    "Factura electrónica emitida para " + factura.getFolioVisible() + " (Estado: " + factura.getFeEstado() + ").");
+        } catch (IllegalStateException e) {
+            redirect.addFlashAttribute("mensajeError", e.getMessage());
+        }
         return "redirect:/factura";
     }
 }

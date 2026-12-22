@@ -5,6 +5,7 @@ import com.example.rskitchen5.Model.User;
 import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Repository.UserRep;
 import com.example.rskitchen5.Security.TenantContext;
+import com.example.rskitchen5.Service.SaasPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -29,6 +30,9 @@ public class MeseroController {
 
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
+
+    @Autowired
+    private SaasPlanService saasPlanService;
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
@@ -86,6 +90,8 @@ public class MeseroController {
                 redirect.addFlashAttribute("mensajeError", "La contraseña de acceso es obligatoria.");
                 return "redirect:/mesero/registro";
             }
+
+            saasPlanService.validarLimiteMeseros(restaurantId);
 
             User nuevoUsuario = new User();
             nuevoUsuario.setId_mesero(mesero.getId_mesero() != null && !mesero.getId_mesero().trim().isEmpty() 

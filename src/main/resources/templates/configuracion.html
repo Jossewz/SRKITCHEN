@@ -35,6 +35,10 @@
                 resolucionFiscal: /*[[${restaurant.resolucionFiscal ?: ''}]]*/ '',
                 pieLegal: /*[[${restaurant.pieLegal ?: ''}]]*/ '',
                 logoUrl: /*[[${restaurant.logoUrl ?: ''}]]*/ '',
+                feHabilitada: /*[[${restaurant.feHabilitada}]]*/ false,
+                feProveedor: /*[[${restaurant.feProveedor ?: 'SIMULADO'}]]*/ 'SIMULADO',
+                feAmbiente: /*[[${restaurant.feAmbiente ?: 'PRUEBAS'}]]*/ 'PRUEBAS',
+                feEndpointUrl: /*[[${restaurant.feEndpointUrl ?: ''}]]*/ '',
                 aplicarPreset(preset) {
                     if (preset === 'CO_INC') {
                         this.pais = 'CO';
@@ -114,6 +118,39 @@
                 <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight">Configuración Fiscal y Facturación</h1>
                 <p class="text-xs sm:text-sm text-slate-500">Define los datos legales, moneda, impuestos (Colombia / España), propina y numeración de tickets para tu restaurante</p>
             </div>
+        </div>
+
+        <!-- Resumen de Plan SaaS y Uso Actual (Solo lectura) -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="crown" class="size-4 text-amber-600"></i>
+                    <h2 class="text-sm font-bold text-slate-800">Tu Plan SaaS y Cuotas Mensuales</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-[#0c6780]" th:text="${'Plan ' + restaurant.planCodigo}">Plan TRIAL</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                          th:classappend="${restaurant.estadoSuscripcion == 'ACTIVA'} ? 'bg-emerald-100 text-emerald-800' : (${restaurant.estadoSuscripcion == 'SUSPENDIDA'} ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')"
+                          th:text="${restaurant.estadoSuscripcion}">TRIAL</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="text-slate-600 font-medium">Mesas utilizadas</span>
+                    <strong class="text-slate-900 font-bold" th:text="${(mesasActuales ?: 0) + ' / ' + restaurant.maxMesas}">0 / 15</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="text-slate-600 font-medium">Meseros registrados</span>
+                    <strong class="text-slate-900 font-bold" th:text="${(meserosActuales ?: 0) + ' / ' + restaurant.maxMeseros}">0 / 5</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="text-slate-600 font-medium">Consultas IA este mes</span>
+                    <strong class="text-[#0c6780] font-bold" th:text="${restaurant.consultasIaMesActual + ' / ' + restaurant.maxConsultasIaMes}">0 / 100</strong>
+                </div>
+            </div>
+            <p th:if="${restaurant.suscripcionVenceEn != null}" class="text-[11px] text-slate-500 mt-2">
+                Vigencia actual hasta: <strong th:text="${#temporals.format(restaurant.suscripcionVenceEn, 'yyyy-MM-dd')}">2026-12-31</strong>
+            </p>
         </div>
 
         <!-- Presets rápidos por país -->
@@ -302,6 +339,55 @@
                                       class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]"></textarea>
                         </div>
                     </div>
+                </div>
+
+                <!-- 4. Facturación Electrónica (Puerto DIAN / VeriFactu) -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-bold font-jakarta text-slate-800 flex items-center gap-2">
+                            <i data-lucide="shield-check" class="size-4 text-[#0c6780]"></i>
+                            <span>Facturación Electrónica (DIAN / VeriFactu)</span>
+                        </h3>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" name="feHabilitada" value="true" x-model="feHabilitada"
+                                   class="size-4 rounded accent-[#0c6780]">
+                            <span>Habilitada</span>
+                        </label>
+                        <input type="hidden" name="_feHabilitada" value="on">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-show="feHabilitada">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Proveedor</label>
+                            <select name="feProveedor" x-model="feProveedor"
+                                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#0c6780]">
+                                <option value="SIMULADO">Simulado (Pruebas / CUFE-VeriFactu local)</option>
+                                <option value="DIAN_API">API DIAN Colombia (Conector)</option>
+                                <option value="VERIFACTU_API">API VeriFactu España (Conector)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ambiente</label>
+                            <select name="feAmbiente" x-model="feAmbiente"
+                                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#0c6780]">
+                                <option value="PRUEBAS">PRUEBAS / Sandbox</option>
+                                <option value="PRODUCCION">PRODUCCIÓN</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">URL Endpoint Proveedor (opcional)</label>
+                            <input type="url" name="feEndpointUrl" x-model="feEndpointUrl" placeholder="https://api.proveedor.com/v1/facturas"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#0c6780]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">API Key / Token (dejar vacío para conservar)</label>
+                            <input type="password" name="feApiKey" placeholder="••••••••"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#0c6780]">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                        En modo <strong>SIMULADO</strong> se genera un CUFE (Colombia) o huella VeriFactu (España) verificable localmente, listo para conectar un proveedor externo (Factus, Alegra, Siigo, VeriFactu) implementando <code>FacturacionElectronicaProvider</code>.
+                    </p>
                 </div>
 
                 <div class="flex justify-end">

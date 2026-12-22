@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "restaurants")
@@ -86,6 +87,48 @@ public class Restaurant {
 
     @Column(name = "logo_url", length = 500)
     private String logoUrl;
+
+    // ── Plan SaaS, suscripción y cuotas de uso ──
+    @Column(name = "plan_codigo", length = 30, nullable = false)
+    private String planCodigo = "TRIAL";
+
+    @Column(name = "estado_suscripcion", length = 30, nullable = false)
+    private String estadoSuscripcion = "TRIAL";
+
+    @Column(name = "suscripcion_vence_en")
+    private LocalDate suscripcionVenceEn;
+
+    @Column(name = "max_mesas", nullable = false)
+    private Integer maxMesas = 15;
+
+    @Column(name = "max_meseros", nullable = false)
+    private Integer maxMeseros = 5;
+
+    @Column(name = "max_consultas_ia_mes", nullable = false)
+    private Integer maxConsultasIaMes = 100;
+
+    @Column(name = "consultas_ia_mes_actual", nullable = false)
+    private Integer consultasIaMesActual = 0;
+
+    @Column(name = "periodo_ia_actual", length = 7)
+    private String periodoIaActual;
+
+    // ── Configuración de facturación electrónica (DIAN / VeriFactu) ──
+    @Column(name = "fe_habilitada", nullable = false)
+    private boolean feHabilitada = false;
+
+    @Column(name = "fe_proveedor", length = 40, nullable = false)
+    private String feProveedor = "SIMULADO";
+
+    @Column(name = "fe_ambiente", length = 20, nullable = false)
+    private String feAmbiente = "PRUEBAS";
+
+    @Column(name = "fe_endpoint_url", length = 500)
+    private String feEndpointUrl;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "fe_api_key", length = 255)
+    private String feApiKey;
 
     public Restaurant() {
     }
@@ -306,5 +349,109 @@ public class Restaurant {
 
     public void setLogoUrl(String logoUrl) {
         this.logoUrl = logoUrl;
+    }
+
+    public String getPlanCodigo() {
+        return planCodigo != null ? planCodigo : "TRIAL";
+    }
+
+    public void setPlanCodigo(String planCodigo) {
+        this.planCodigo = planCodigo;
+    }
+
+    public String getEstadoSuscripcion() {
+        return estadoSuscripcion != null ? estadoSuscripcion : "TRIAL";
+    }
+
+    public void setEstadoSuscripcion(String estadoSuscripcion) {
+        this.estadoSuscripcion = estadoSuscripcion;
+    }
+
+    public LocalDate getSuscripcionVenceEn() {
+        return suscripcionVenceEn;
+    }
+
+    public void setSuscripcionVenceEn(LocalDate suscripcionVenceEn) {
+        this.suscripcionVenceEn = suscripcionVenceEn;
+    }
+
+    public Integer getMaxMesas() {
+        return maxMesas != null ? maxMesas : 15;
+    }
+
+    public void setMaxMesas(Integer maxMesas) {
+        this.maxMesas = maxMesas != null ? maxMesas : 15;
+    }
+
+    public Integer getMaxMeseros() {
+        return maxMeseros != null ? maxMeseros : 5;
+    }
+
+    public void setMaxMeseros(Integer maxMeseros) {
+        this.maxMeseros = maxMeseros != null ? maxMeseros : 5;
+    }
+
+    public Integer getMaxConsultasIaMes() {
+        return maxConsultasIaMes != null ? maxConsultasIaMes : 100;
+    }
+
+    public void setMaxConsultasIaMes(Integer maxConsultasIaMes) {
+        this.maxConsultasIaMes = maxConsultasIaMes != null ? maxConsultasIaMes : 100;
+    }
+
+    public Integer getConsultasIaMesActual() {
+        return consultasIaMesActual != null ? consultasIaMesActual : 0;
+    }
+
+    public void setConsultasIaMesActual(Integer consultasIaMesActual) {
+        this.consultasIaMesActual = consultasIaMesActual != null ? consultasIaMesActual : 0;
+    }
+
+    public String getPeriodoIaActual() {
+        return periodoIaActual;
+    }
+
+    public void setPeriodoIaActual(String periodoIaActual) {
+        this.periodoIaActual = periodoIaActual;
+    }
+
+    public boolean isFeHabilitada() {
+        return feHabilitada;
+    }
+
+    public void setFeHabilitada(boolean feHabilitada) {
+        this.feHabilitada = feHabilitada;
+    }
+
+    public String getFeProveedor() {
+        return feProveedor != null ? feProveedor : "SIMULADO";
+    }
+
+    public void setFeProveedor(String feProveedor) {
+        this.feProveedor = feProveedor != null ? feProveedor : "SIMULADO";
+    }
+
+    public String getFeAmbiente() {
+        return feAmbiente != null ? feAmbiente : "PRUEBAS";
+    }
+
+    public void setFeAmbiente(String feAmbiente) {
+        this.feAmbiente = feAmbiente != null ? feAmbiente : "PRUEBAS";
+    }
+
+    public String getFeEndpointUrl() {
+        return feEndpointUrl;
+    }
+
+    public void setFeEndpointUrl(String feEndpointUrl) {
+        this.feEndpointUrl = feEndpointUrl;
+    }
+
+    public String getFeApiKey() {
+        return feApiKey;
+    }
+
+    public void setFeApiKey(String feApiKey) {
+        this.feApiKey = feApiKey;
     }
 }

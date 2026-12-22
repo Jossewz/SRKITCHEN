@@ -31,8 +31,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             Optional<Restaurant> restaurantOpt = restaurantRep.findByCorreo(mail);
             if (restaurantOpt.isPresent()) {
                 Restaurant r = restaurantOpt.get();
-                if (!r.isActivo()) {
-                    throw new org.springframework.security.authentication.DisabledException("El restaurante se encuentra desactivado.");
+                String motivoBloqueo = SaasPlanService.obtenerMotivoBloqueo(r);
+                if (motivoBloqueo != null) {
+                    throw new org.springframework.security.authentication.DisabledException(motivoBloqueo);
                 }
                 if (r.getCorreo() == null || r.getCorreo().trim().isEmpty()
                         || r.getContraseña() == null || r.getContraseña().trim().isEmpty()) {
@@ -55,6 +56,15 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         if (!user.isActivo()) {
             throw new org.springframework.security.authentication.DisabledException("El usuario o empleado se encuentra desactivado.");
+        }
+        if (restaurantRep != null && user.getRestaurantId() != null) {
+            Optional<Restaurant> restOpt = restaurantRep.findById(user.getRestaurantId());
+            if (restOpt.isPresent()) {
+                String motivoBloqueo = SaasPlanService.obtenerMotivoBloqueo(restOpt.get());
+                if (motivoBloqueo != null) {
+                    throw new org.springframework.security.authentication.DisabledException(motivoBloqueo);
+                }
+            }
         }
         if (user.getMail() == null || user.getMail().trim().isEmpty()
                 || user.getPassword() == null || user.getPassword().trim().isEmpty()) {

@@ -1,5 +1,7 @@
 package com.example.rskitchen5.controller;
 
+import com.example.rskitchen5.Model.Restaurant;
+import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Security.UserPrincipal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,9 @@ class MesaControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private RestaurantRep restaurantRep;
+
     @Test
     @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
     @DisplayName("GET /mesa debe retornar la vista 'mesa' con lista de mesas y modelos")
@@ -41,11 +46,14 @@ class MesaControllerTest {
     @Test
     @DisplayName("POST /mesa/crear debe crear la mesa y redirigir a /mesa cuando hay restaurante activo")
     void testCrearMesa() throws Exception {
+        Restaurant restaurant = restaurantRep.findByCorreo("mesa-test@rskitchen.com")
+                .orElseGet(() -> restaurantRep.save(new Restaurant(null, "Mesa Test", "mesa-test@rskitchen.com", "hashed")));
+
         UserPrincipal adminPrincipal = new UserPrincipal(
                 "admin@rskitchen.com",
                 "",
                 "ADMIN",
-                1L,
+                restaurant.getId(),
                 "Admin Demo",
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
         );

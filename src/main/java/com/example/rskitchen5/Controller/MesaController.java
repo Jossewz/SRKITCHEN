@@ -9,6 +9,7 @@ import com.example.rskitchen5.Model.Pedido;
 import com.example.rskitchen5.Model.Restaurant;
 import com.example.rskitchen5.Repository.*;
 import com.example.rskitchen5.Service.FacturacionFiscalService;
+import com.example.rskitchen5.Service.SaasPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,11 +32,13 @@ public class MesaController {
     private final FacturaRep facturaRep;
     private final RestaurantRep restaurantRep;
     private final FacturacionFiscalService facturacionFiscalService;
+    private final SaasPlanService saasPlanService;
 
     @Autowired
     public MesaController(MesaRep mesaRepository, PedidoRep pedidoRep,
                           UserRep userRep, PlatilloRep platilloRep, FacturaRep facturaRep,
-                          RestaurantRep restaurantRep, FacturacionFiscalService facturacionFiscalService) {
+                          RestaurantRep restaurantRep, FacturacionFiscalService facturacionFiscalService,
+                          SaasPlanService saasPlanService) {
         this.mesaRepository = mesaRepository;
         this.pedidoRep = pedidoRep;
         this.userRep = userRep;
@@ -43,6 +46,7 @@ public class MesaController {
         this.facturaRep = facturaRep;
         this.restaurantRep = restaurantRep;
         this.facturacionFiscalService = facturacionFiscalService;
+        this.saasPlanService = saasPlanService;
     }
 
     @GetMapping("")
@@ -88,9 +92,12 @@ public class MesaController {
                 redirect.addFlashAttribute("mensajeError", "No se puede crear mesa sin un restaurante activo");
                 return "redirect:/mesa";
             }
+            saasPlanService.validarLimiteMesas(restaurantId);
             mesa.setRestaurantId(restaurantId);
             mesaRepository.save(mesa);
             redirect.addFlashAttribute("mensajeExito", "Mesa creada exitosamente");
+        } catch (IllegalStateException e) {
+            redirect.addFlashAttribute("mensajeError", e.getMessage());
         } catch (Exception e) {
             redirect.addFlashAttribute("mensajeError", "Error al crear la mesa: " + e.getMessage());
         }

@@ -94,6 +94,20 @@
         </div>
     </div>
 
+    <!-- Estado de Facturación Electrónica -->
+    <div th:if="${factura.feCodigoUnico != null and !factura.feCodigoUnico.isBlank()}"
+         class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+            <strong class="text-[#0c6780]">Facturación Electrónica: <span th:text="${factura.feEstado ?: 'ACEPTADA'}">ACEPTADA</span></strong>
+            <span class="text-[10px] text-sky-700" th:if="${factura.feEnviadaEn != null}" th:text="${#temporals.format(factura.feEnviadaEn, 'dd/MM/yyyy HH:mm')}"></span>
+        </div>
+        <div class="font-mono text-[10px] break-all text-slate-700">
+            <strong th:text="${(restaurant != null and restaurant.pais == 'ES') ? 'Huella VeriFactu:' : 'CUFE:'}">CUFE:</strong>
+            <span th:text="${factura.feCodigoUnico}"></span>
+        </div>
+        <div class="text-[10px] text-sky-800" th:if="${factura.feRespuestaProveedor != null}" th:text="${factura.feRespuestaProveedor}"></div>
+    </div>
+
     <!-- Auditoría de anulación -->
     <div th:if="${factura.estado != null and factura.estado.name() == 'ANULADA'}"
          class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
@@ -110,6 +124,19 @@
             <i data-lucide="credit-card" class="size-4"></i>
             <span>Cobrar y Registrar Pago</span>
         </a>
+
+        <form th:if="${factura.estado != null and factura.estado.name() == 'APROBADA' and factura.feEstado != 'ACEPTADA' and restaurant != null and restaurant.feHabilitada}"
+              th:action="@{'/factura/emitir-electronica/' + ${factura.id}}"
+              method="post"
+              xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+              sec:authorize="hasAnyAuthority('ROLE_ADMIN', 'ROLE_CREATOR')"
+              class="w-full sm:w-auto m-0">
+            <button type="submit"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer">
+                <i data-lucide="shield-check" class="size-4"></i>
+                <span>Emitir Factura Electrónica</span>
+            </button>
+        </form>
 
         <a th:href="@{'/factura/imprimir/' + ${factura.id}}"
            target="_blank"

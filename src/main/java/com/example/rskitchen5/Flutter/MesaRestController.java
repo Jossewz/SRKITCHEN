@@ -3,6 +3,7 @@ package com.example.rskitchen5.Flutter;
 import com.example.rskitchen5.Model.Mesa;
 import com.example.rskitchen5.Repository.MesaRep;
 import com.example.rskitchen5.Security.TenantContext;
+import com.example.rskitchen5.Service.SaasPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,9 @@ public class MesaRestController {
 
     @Autowired
     private MesaRep mesaRep;
+
+    @Autowired
+    private SaasPlanService saasPlanService;
 
     @GetMapping
     public List<Mesa> listarMesas() {
@@ -45,6 +49,13 @@ public class MesaRestController {
         if (restaurantId == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "No se identificó el restaurante en el token JWT"));
+        }
+
+        try {
+            saasPlanService.validarLimiteMesas(restaurantId);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", e.getMessage()));
         }
 
         // Asignación automática del tenant extraído del JWT

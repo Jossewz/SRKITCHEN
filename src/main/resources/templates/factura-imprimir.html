@@ -138,6 +138,18 @@
             </div>
         </section>
 
+        <section class="customer-block" th:if="${factura.feCodigoUnico != null and !factura.feCodigoUnico.isBlank()}" style="word-break: break-all;">
+            <div>
+                <strong th:text="${(restaurant != null and restaurant.pais == 'ES') ? 'HUELLA VERIFACTU' : 'CUFE / CÓDIGO ÚNICO FE'}">CUFE</strong>
+                (<span th:text="${factura.feEstado ?: 'ACEPTADA'}">ACEPTADA</span>)
+            </div>
+            <div style="font-size: 9px; margin-top: 2px;" th:text="${factura.feCodigoUnico}"></div>
+            <div style="font-size: 9px; margin-top: 3px;" th:if="${factura.feQrContenido != null}">
+                <strong>Verificación QR:</strong> <span th:text="${factura.feQrContenido}"></span>
+            </div>
+            <div style="font-size: 8px; margin-top: 2px; color: #555;" th:if="${factura.feRespuestaProveedor != null}" th:text="${factura.feRespuestaProveedor}"></div>
+        </section>
+
         <section class="customer-block" th:if="${factura.estado != null and factura.estado.name() == 'ANULADA'}" style="border-color: #991b1b;">
             <div><strong>DOCUMENTO ANULADO</strong></div>
             <div th:if="${factura.motivoAnulacion != null}"><strong>Motivo:</strong> <span th:text="${factura.motivoAnulacion}"></span></div>

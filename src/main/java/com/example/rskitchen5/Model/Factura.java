@@ -138,6 +138,22 @@ public class Factura {
     @Column(name = "fecha_anulacion")
     private LocalDateTime fechaAnulacion;
 
+    // ── Facturación electrónica (DIAN CUFE / VeriFactu Huella) ──
+    @Column(name = "fe_estado", length = 30)
+    private String feEstado;
+
+    @Column(name = "fe_codigo_unico", length = 160)
+    private String feCodigoUnico;
+
+    @Column(name = "fe_qr_contenido", length = 500)
+    private String feQrContenido;
+
+    @Column(name = "fe_enviada_en")
+    private LocalDateTime feEnviadaEn;
+
+    @Column(name = "fe_respuesta_proveedor", length = 500)
+    private String feRespuestaProveedor;
+
     public Factura() {
         this.estado = EstadoFacturaDTO.PENDIENTE;
         this.fecha = LocalDateTime.now();
@@ -499,5 +515,45 @@ public class Factura {
 
     public void setFechaAnulacion(LocalDateTime fechaAnulacion) {
         this.fechaAnulacion = fechaAnulacion;
+    }
+
+    public String getFeEstado() {
+        return feEstado;
+    }
+
+    public void setFeEstado(String feEstado) {
+        this.feEstado = feEstado;
+    }
+
+    public String getFeCodigoUnico() {
+        return feCodigoUnico;
+    }
+
+    public void setFeCodigoUnico(String feCodigoUnico) {
+        this.feCodigoUnico = feCodigoUnico;
+    }
+
+    public String getFeQrContenido() {
+        return feQrContenido;
+    }
+
+    public void setFeQrContenido(String feQrContenido) {
+        this.feQrContenido = feQrContenido;
+    }
+
+    public LocalDateTime getFeEnviadaEn() {
+        return feEnviadaEn;
+    }
+
+    public void setFeEnviadaEn(LocalDateTime feEnviadaEn) {
+        this.feEnviadaEn = feEnviadaEn;
+    }
+
+    public String getFeRespuestaProveedor() {
+        return feRespuestaProveedor;
+    }
+
+    public void setFeRespuestaProveedor(String feRespuestaProveedor) {
+        this.feRespuestaProveedor = feRespuestaProveedor;
     }
 }

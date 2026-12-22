@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -61,6 +62,19 @@ public class GlobalExceptionHandler {
             return jsonError(HttpStatus.FORBIDDEN, message, null);
         }
         return errorView(HttpStatus.FORBIDDEN, "Acceso denegado", message);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Object handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri != null && uri.equals("/favicon.ico")) {
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }
+        String message = "El recurso solicitado no existe.";
+        if (isApiRequest(request)) {
+            return jsonError(HttpStatus.NOT_FOUND, message, null);
+        }
+        return errorView(HttpStatus.NOT_FOUND, "Recurso no encontrado", message);
     }
 
     @ExceptionHandler(Exception.class)

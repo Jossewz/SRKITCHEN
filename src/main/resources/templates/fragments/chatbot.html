@@ -8,6 +8,8 @@
              ],
              inputText: '',
              loading: false,
+             aiUsed: null,
+             aiLimit: null,
              quickPrompts: [
                  '¿Qué mesas están disponibles?',
                  '¿Cuáles son los platillos más populares?',
@@ -53,9 +55,18 @@
                          body: JSON.stringify({ message: text })
                      });
 
-                     if (!response.ok) throw new Error('Error al conectar con el asistente');
-                     
-                     const data = await response.json();
+                     const data = await response.json().catch(() => ({}));
+                     if (typeof data.used === 'number' && typeof data.limit === 'number') {
+                         this.aiUsed = data.used;
+                         this.aiLimit = data.limit;
+                     }
+
+                     if (!response.ok) {
+                         const errMsg = data.response || data.error || 'Error al conectar con el asistente';
+                         this.messages.push({ sender: 'bot', text: errMsg });
+                         return;
+                     }
+
                      const reply = data.response || data.mensaje || data.reply || 'No se recibió respuesta del modelo.';
                      this.messages.push({ sender: 'bot', text: reply });
                  } catch (err) {
@@ -118,7 +129,10 @@
                         <h3 class="font-bold font-jakarta text-sm leading-tight text-white">Chef Asistente IA</h3>
                         <span class="text-[10px] text-sky-200 flex items-center gap-1 font-medium">
                             <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            Conectado con Groq LLaMA
+                            <span>Conectado con Groq LLaMA</span>
+                            <template x-if="aiUsed !== null && aiLimit !== null">
+                                <span class="ml-1 px-1.5 py-0.5 rounded bg-white/15 text-[9px] font-bold" x-text="aiUsed + '/' + aiLimit + ' mes'"></span>
+                            </template>
                         </span>
                     </div>
                 </div>

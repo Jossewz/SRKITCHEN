@@ -69,6 +69,9 @@ public class Security {
                                 "/",
                                 "/landing",
                                 "/login",
+                                "/recuperar-password",
+                                "/restablecer-password",
+                                "/favicon.ico",
                                 "/error",
                                 "/css/**",
                                 "/js/**",
@@ -97,7 +100,8 @@ public class Security {
                                 "/configuracion/**",
                                 "/caja",
                                 "/caja/**",
-                                "/factura/anular/**"
+                                "/factura/anular/**",
+                                "/factura/emitir-electronica/**"
                         ).hasAnyAuthority("ROLE_ADMIN", "ROLE_CREATOR")
                         // Protegidos para ADMIN, MESEROS y CREATOR
                         .requestMatchers(
