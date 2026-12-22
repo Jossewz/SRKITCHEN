@@ -15,6 +15,15 @@ public interface FacturaRep extends JpaRepository<Factura, Long> {
 
     Optional<Factura> findByIdAndRestaurantId(Long id, Long restaurantId);
 
+    default Optional<Factura> findByIdAndRestaurantId(String id, Long restaurantId) {
+        if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();
+        try {
+            return findByIdAndRestaurantId(Long.parseLong(id.trim()), restaurantId);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     default Optional<Factura> findById(String id) {
         if (id == null || id.trim().isEmpty()) return Optional.empty();
         try {

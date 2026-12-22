@@ -2,19 +2,23 @@ package com.example.rskitchen5.controller;
 
 import com.example.rskitchen5.Model.Producto;
 import com.example.rskitchen5.Repository.ProductoRep;
+import com.example.rskitchen5.Security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -35,10 +39,20 @@ class ProductoControllerTest {
     private ProductoRep productoRep;
 
     private Producto productoEjemplo;
+    private UserPrincipal adminPrincipal;
 
     @BeforeEach
     void setUp() {
         productoRep.deleteAll();
+        adminPrincipal = new UserPrincipal(
+                "admin@rskitchen.com",
+                "",
+                "ADMIN",
+                1L,
+                "Admin Demo",
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
+        );
+
         productoEjemplo = new Producto();
         productoEjemplo.setName("Harina de Trigo");
         productoEjemplo.setDescripcion("Harina de trigo especial para pastas y panes");
@@ -47,14 +61,14 @@ class ProductoControllerTest {
         productoEjemplo.setPrice(12.50);
         productoEjemplo.setStock(40);
         productoEjemplo.setActivo(true);
+        productoEjemplo.setRestaurantId(1L);
         productoEjemplo = productoRep.save(productoEjemplo);
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("GET /producto debe mostrar la vista 'productos' con lista y modelo de formulario")
     void testGetAllProductos() throws Exception {
-        mockMvc.perform(get("/producto"))
+        mockMvc.perform(get("/producto").with(user(adminPrincipal)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("productos"))
                 .andExpect(model().attributeExists("productos"))
@@ -62,10 +76,10 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("POST /producto/guardar o /producto/agregar debe registrar un nuevo producto con su uMedida")
     void testAgregarProducto() throws Exception {
         mockMvc.perform(post("/producto/guardar")
+                        .with(user(adminPrincipal))
                         .with(csrf())
                         .param("name", "Ajo")
                         .param("uMedida", "kg (kilogramo)")
@@ -78,14 +92,15 @@ class ProductoControllerTest {
         assertEquals("kg (kilogramo)", creado.getUMedida());
         assertEquals("kg (kilogramo)", creado.getCant());
         assertEquals(15, creado.getStock());
+        assertEquals(1L, creado.getRestaurantId());
         assertTrue(creado.isActivo());
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("GET /producto/editar/{id} debe cargar el producto en 'productoForm'")
     void testEditarProductoGet() throws Exception {
-        mockMvc.perform(get("/producto/editar/" + productoEjemplo.getId()))
+        mockMvc.perform(get("/producto/editar/" + productoEjemplo.getId())
+                        .with(user(adminPrincipal)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("productos"))
                 .andExpect(model().attributeExists("productos"))
@@ -93,10 +108,10 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("POST /producto/actualizar debe modificar los datos y la unidad de medida del producto")
     void testActualizarProducto() throws Exception {
         mockMvc.perform(post("/producto/actualizar")
+                        .with(user(adminPrincipal))
                         .with(csrf())
                         .param("id", productoEjemplo.getId())
                         .param("name", "Harina de Trigo Integral")
@@ -113,10 +128,10 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("POST /producto/desactivar/{id} debe cambiar el estado activo a false")
     void testDesactivarProducto() throws Exception {
         mockMvc.perform(post("/producto/desactivar/" + productoEjemplo.getId())
+                        .with(user(adminPrincipal))
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/producto"))
@@ -127,10 +142,10 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
     @DisplayName("POST /producto/{id}/toggle-estado debe alternar entre activo e inactivo")
     void testToggleEstadoProducto() throws Exception {
         mockMvc.perform(post("/producto/" + productoEjemplo.getId() + "/toggle-estado")
+                        .with(user(adminPrincipal))
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/producto"));
@@ -139,6 +154,7 @@ class ProductoControllerTest {
         assertFalse(modificado.isActivo());
 
         mockMvc.perform(post("/producto/" + productoEjemplo.getId() + "/toggle-estado")
+                        .with(user(adminPrincipal))
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/producto"));

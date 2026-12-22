@@ -24,6 +24,15 @@ public interface PedidoRep extends JpaRepository<Pedido, Long> {
 
     Optional<Pedido> findByIdAndRestaurantId(Long id, Long restaurantId);
 
+    default Optional<Pedido> findByIdAndRestaurantId(String id, Long restaurantId) {
+        if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();
+        try {
+            return findByIdAndRestaurantId(Long.parseLong(id.trim()), restaurantId);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     default Optional<Pedido> findById(String id) {
         if (id == null || id.trim().isEmpty()) return Optional.empty();
         try {

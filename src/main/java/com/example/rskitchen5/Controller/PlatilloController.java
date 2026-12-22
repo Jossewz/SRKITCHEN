@@ -1,4 +1,3 @@
-
 package com.example.rskitchen5.Controller;
 
 import com.example.rskitchen5.Model.Platillo;
@@ -8,6 +7,8 @@ import com.example.rskitchen5.Repository.PlatilloRep;
 import com.example.rskitchen5.Repository.ProductoRep;
 import com.example.rskitchen5.Security.TenantContext;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,8 @@ import java.util.Optional;
 @Controller
 @RequestMapping("/platillos")
 public class PlatilloController {
+
+    private static final Logger log = LoggerFactory.getLogger(PlatilloController.class);
 
     @Autowired
     private PlatilloRep platilloRep;
@@ -37,39 +40,6 @@ public class PlatilloController {
                     ? platilloRep.findByRestaurantId(restaurantId)
                     : Collections.emptyList();
 
-            // ==========================================
-            // DIAGNOSTICO DE PLATILLOS
-            // ==========================================
-
-            System.out.println("=== DIAGNOSTICO PLATILLOS ===");
-
-            System.out.println("Restaurante ID: " + restaurantId);
-
-            System.out.println("Cantidad: " +
-                    (platillos != null ? platillos.size() : "LISTA NULL"));
-
-            if (platillos != null) {
-                for (int i = 0; i < platillos.size(); i++) {
-
-                    Platillo p = platillos.get(i);
-
-                    if (p == null) {
-                        System.out.println(
-                                "PLATILLO NULL en posicion: " + i);
-                    } else {
-                        System.out.println(
-                                "ID: " + p.getId()
-                                        + " | Nombre: " + p.getName());
-                    }
-                }
-            }
-
-            System.out.println("=== FIN DIAGNOSTICO ===");
-
-            // ==========================================
-            // CARGA DE PRODUCTOS
-            // ==========================================
-
             List<Producto> productos = (restaurantId != null)
                     ? productoRep.findByRestaurantId(restaurantId)
                     : Collections.emptyList();
@@ -81,16 +51,12 @@ public class PlatilloController {
             return "platillos";
 
         } catch (Exception e) {
-
-            e.printStackTrace();
+            log.error("Error al cargar los platillos", e);
 
             model.addAttribute("platillos", Collections.emptyList());
             model.addAttribute("productos", Collections.emptyList());
             model.addAttribute("platilloNuevo", new Platillo());
-
-            model.addAttribute(
-                    "error",
-                    "Error al cargar los platillos: " + e.getMessage());
+            model.addAttribute("error", "Error al cargar los platillos");
 
             return "platillos";
         }
@@ -108,55 +74,22 @@ public class PlatilloController {
             Long restaurantId = TenantContext.getCurrentRestaurantId();
 
             if (restaurantId == null) {
-                model.addAttribute(
-                        "error",
-                        "No se puede guardar platillo sin un restaurante activo");
+                model.addAttribute("error", "No se puede guardar platillo sin un restaurante activo");
                 return "redirect:/platillos";
             }
 
             platillo.setRestaurantId(restaurantId);
             platillo.setCant("");
 
-            if (productoIds != null && cantidades != null) {
-
-                for (int i = 0; i < productoIds.size(); i++) {
-
-                    Long prodId = productoIds.get(i);
-
-                    Double cant = (i < cantidades.size()
-                            && cantidades.get(i) != null)
-                                    ? cantidades.get(i)
-                                    : 1.0;
-
-                    if (prodId != null && cant > 0) {
-
-                        Optional<Producto> prodOpt = productoRep.findById(prodId);
-
-                        if (prodOpt.isPresent()) {
-
-                            PlatilloIngrediente pi = new PlatilloIngrediente(
-                                    platillo,
-                                    prodOpt.get(),
-                                    cant);
-
-                            platillo.addIngrediente(pi);
-                        }
-                    }
-                }
-            }
+            agregarIngredientes(platillo, productoIds, cantidades, restaurantId);
 
             platilloRep.save(platillo);
 
             return "redirect:/platillos";
 
         } catch (Exception e) {
-
-            e.printStackTrace();
-
-            model.addAttribute(
-                    "error",
-                    "Error al guardar el platillo: " + e.getMessage());
-
+            log.error("Error al guardar el platillo", e);
+            model.addAttribute("error", "Error al guardar el platillo");
             return "redirect:/platillos?error=save";
         }
     }
@@ -170,65 +103,53 @@ public class PlatilloController {
             @RequestParam(value = "cantidades", required = false) List<Double> cantidades) {
 
         try {
-            Platillo existingPlatillo = platilloRep.findById(id).orElseThrow();
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                return "redirect:/platillos?error=update";
+            }
 
+            Optional<Platillo> existingOpt = platilloRep.findByIdAndRestaurantId(id, restaurantId);
+            if (existingOpt.isEmpty()) {
+                return "redirect:/platillos?error=notfound";
+            }
+
+            Platillo existingPlatillo = existingOpt.get();
             existingPlatillo.setName(platillo.getName());
             existingPlatillo.setPrice(platillo.getPrice());
 
             existingPlatillo.getIngredientes().clear();
 
-            if (productoIds != null && cantidades != null) {
-
-                for (int i = 0; i < productoIds.size(); i++) {
-
-                    Long prodId = productoIds.get(i);
-
-                    Double cant = (i < cantidades.size()
-                            && cantidades.get(i) != null)
-                                    ? cantidades.get(i)
-                                    : 1.0;
-
-                    if (prodId != null && cant > 0) {
-
-                        Optional<Producto> prodOpt = productoRep.findById(prodId);
-
-                        if (prodOpt.isPresent()) {
-
-                            PlatilloIngrediente pi = new PlatilloIngrediente(
-                                    existingPlatillo,
-                                    prodOpt.get(),
-                                    cant);
-
-                            existingPlatillo.addIngrediente(pi);
-                        }
-                    }
-                }
-            }
+            agregarIngredientes(existingPlatillo, productoIds, cantidades, restaurantId);
 
             platilloRep.save(existingPlatillo);
 
             return "redirect:/platillos";
 
         } catch (Exception e) {
-
-            e.printStackTrace();
-
+            log.error("Error al actualizar platillo {}", id, e);
             return "redirect:/platillos?error=update";
         }
     }
 
     @PostMapping("/eliminar/{id}")
     public String deletePlatillo(@PathVariable String id) {
-
         try {
-            platilloRep.deleteById(id);
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                return "redirect:/platillos?error=delete";
+            }
+
+            Optional<Platillo> existingOpt = platilloRep.findByIdAndRestaurantId(id, restaurantId);
+            if (existingOpt.isEmpty()) {
+                return "redirect:/platillos?error=notfound";
+            }
+
+            platilloRep.delete(existingOpt.get());
 
             return "redirect:/platillos";
 
         } catch (Exception e) {
-
-            e.printStackTrace();
-
+            log.error("Error al eliminar platillo {}", id, e);
             return "redirect:/platillos?error=delete";
         }
     }
@@ -239,15 +160,15 @@ public class PlatilloController {
             Model model) {
 
         try {
-            Platillo platillo = platilloRep.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Platillo no encontrado"));
-
             Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                return "redirect:/platillos?error=edit";
+            }
 
-            List<Producto> productos = (restaurantId != null)
-                    ? productoRep.findByRestaurantId(restaurantId)
-                    : Collections.emptyList();
+            Platillo platillo = platilloRep.findByIdAndRestaurantId(id, restaurantId)
+                    .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado"));
+
+            List<Producto> productos = productoRep.findByRestaurantId(restaurantId);
 
             model.addAttribute("platillo", platillo);
             model.addAttribute("productos", productos);
@@ -255,10 +176,28 @@ public class PlatilloController {
             return "editar-platillo";
 
         } catch (Exception e) {
-
-            e.printStackTrace();
-
+            log.error("Error al cargar edición de platillo {}", id, e);
             return "redirect:/platillos?error=edit";
+        }
+    }
+
+    private void agregarIngredientes(Platillo platillo, List<Long> productoIds, List<Double> cantidades, Long restaurantId) {
+        if (productoIds == null || cantidades == null) {
+            return;
+        }
+        for (int i = 0; i < productoIds.size(); i++) {
+            Long prodId = productoIds.get(i);
+            Double cant = (i < cantidades.size() && cantidades.get(i) != null)
+                    ? cantidades.get(i)
+                    : 1.0;
+
+            if (prodId != null && cant > 0) {
+                Optional<Producto> prodOpt = productoRep.findByIdAndRestaurantId(prodId, restaurantId);
+                if (prodOpt.isPresent()) {
+                    PlatilloIngrediente pi = new PlatilloIngrediente(platillo, prodOpt.get(), cant);
+                    platillo.addIngrediente(pi);
+                }
+            }
         }
     }
 }

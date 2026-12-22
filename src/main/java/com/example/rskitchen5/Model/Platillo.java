@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "platillos")
+@Table(name = "platillos", indexes = @Index(name = "idx_platillos_restaurant", columnList = "restaurant_id"))
 public class Platillo {
 
     @Id
@@ -19,6 +19,7 @@ public class Platillo {
     private double price;
 
     private String cant;
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     @OneToMany(mappedBy = "platillo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)

@@ -36,7 +36,7 @@ public class InventarioService {
             return;
         List<ItemPedido> items = factura.getItems();
         if (items != null && !items.isEmpty()) {
-            descontarStockPorItems(items);
+            descontarStockPorItems(items, factura.getRestaurantId());
         }
     }
 
@@ -49,7 +49,7 @@ public class InventarioService {
             return;
         List<ItemPedido> items = pedido.getItems();
         if (items != null && !items.isEmpty()) {
-            descontarStockPorItems(items);
+            descontarStockPorItems(items, pedido.getRestaurantId());
         }
     }
 
@@ -58,6 +58,10 @@ public class InventarioService {
      * descuenta el stock de sus productos.
      */
     public void descontarStockPorItems(List<ItemPedido> items) {
+        descontarStockPorItems(items, null);
+    }
+
+    public void descontarStockPorItems(List<ItemPedido> items, Long restaurantId) {
         if (items == null || items.isEmpty()) {
             return;
         }
@@ -76,7 +80,7 @@ public class InventarioService {
                 unidades = 1;
             }
 
-            Platillo platillo = buscarPlatillo(item);
+            Platillo platillo = buscarPlatillo(item, restaurantId);
 
             if (platillo != null) {
                 List<PlatilloIngrediente> ingredientes = platillo.getIngredientes();
@@ -98,7 +102,10 @@ public class InventarioService {
                 // Si el item correspondía directamente a un Producto de inventario
                 try {
                     Long prodId = Long.parseLong(item.getProductId().trim());
-                    if (productoRep.existsById(prodId)) {
+                    boolean existe = (restaurantId != null)
+                            ? productoRep.findByIdAndRestaurantId(prodId, restaurantId).isPresent()
+                            : productoRep.existsById(prodId);
+                    if (existe) {
                         deduccionesPorProducto.merge(prodId, (double) unidades, Double::sum);
                     }
                 } catch (NumberFormatException ignored) {
@@ -117,7 +124,10 @@ public class InventarioService {
             }
             final int descuentoFinal = unidadesADescontar;
 
-            productoRep.findById(productoId).ifPresent(prod -> {
+            Optional<Producto> prodOpt = (restaurantId != null)
+                    ? productoRep.findByIdAndRestaurantId(productoId, restaurantId)
+                    : productoRep.findById(productoId);
+            prodOpt.ifPresent(prod -> {
                 int stockAnterior = prod.getStock();
                 int nuevoStock = Math.max(0, stockAnterior - descuentoFinal);
                 prod.setStock(nuevoStock);
@@ -128,17 +138,22 @@ public class InventarioService {
         }
     }
 
-    private Platillo buscarPlatillo(ItemPedido item) {
+    private Platillo buscarPlatillo(ItemPedido item, Long restaurantId) {
         String platilloId = item.getProductId();
         if (platilloId != null && !platilloId.isBlank()) {
-            Optional<Platillo> opt = platilloRep.findById(platilloId);
+            Optional<Platillo> opt = (restaurantId != null)
+                    ? platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
+                    : platilloRep.findById(platilloId);
             if (opt.isPresent())
                 return opt.get();
         }
 
         if (item.getName() != null && !item.getName().isBlank()) {
             String nombre = item.getName().trim();
-            return platilloRep.findAll().stream()
+            List<Platillo> candidatos = (restaurantId != null)
+                    ? platilloRep.findByRestaurantId(restaurantId)
+                    : platilloRep.findAll();
+            return candidatos.stream()
                     .filter(p -> p.getName() != null && p.getName().equalsIgnoreCase(nombre))
                     .findFirst()
                     .orElse(null);

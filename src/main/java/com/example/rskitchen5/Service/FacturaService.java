@@ -6,5 +6,6 @@ import java.util.List;
 public interface FacturaService {
     List<Factura> getAll();
     Factura getById(String id);
+    Factura getByIdAndRestaurantId(String id, Long restaurantId);
 }
 

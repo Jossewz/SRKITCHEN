@@ -3,7 +3,7 @@ package com.example.rskitchen5.Model;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "productos")
+@Table(name = "productos", indexes = @Index(name = "idx_productos_restaurant", columnList = "restaurant_id"))
 public class Producto {
 
     @Id
@@ -21,6 +21,7 @@ public class Producto {
     private String cant;
     private double price;
     private int stock;
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     @Column(nullable = false)

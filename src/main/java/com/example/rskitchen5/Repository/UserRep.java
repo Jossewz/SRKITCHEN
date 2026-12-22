@@ -47,4 +47,13 @@ public interface UserRep extends JpaRepository<User, Long> {
     List<User> findMeserosByRestaurantId(Long restaurantId);
 
     Optional<User> findByIdAndRestaurantId(Long id, Long restaurantId);
+
+    default Optional<User> findByIdAndRestaurantId(String id, Long restaurantId) {
+        if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();
+        try {
+            return findByIdAndRestaurantId(Long.parseLong(id.trim()), restaurantId);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
 }

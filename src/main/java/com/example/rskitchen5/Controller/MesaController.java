@@ -50,15 +50,15 @@ public class MesaController {
 
         for (Mesa mesa : mesas) {
             if (mesa.getMeseroId() != null) {
-                userRep.findById(mesa.getMeseroId())
+                userRep.findByIdAndRestaurantId(mesa.getMeseroId(), restaurantId)
                         .ifPresent(mesero -> nombresMeseros.put(mesa.getId(), mesero.getName()));
             }
 
             List<PedidoDetalleDTO> pedidosDTO = new ArrayList<>();
             if (mesa.getPedidosId() != null) {
                 for (String pedidoId : mesa.getPedidosId()) {
-                    pedidoRep.findById(pedidoId).ifPresent(pedido -> {
-                        PedidoDetalleDTO dto = convertirPedidoADTO(pedido);
+                    pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).ifPresent(pedido -> {
+                        PedidoDetalleDTO dto = convertirPedidoADTO(pedido, restaurantId);
                         pedidosDTO.add(dto);
                     });
                 }
@@ -92,38 +92,45 @@ public class MesaController {
 
     @GetMapping("/{id}")
     public String mostrarMesaDetalle(@PathVariable String id, Model model) {
-        mesaRepository.findById(id).ifPresent(mesa -> {
-            model.addAttribute("mesaDetalle", mesa);
+        Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            return "redirect:/mesa";
+        }
+        Optional<Mesa> mesaOpt = mesaRepository.findByIdAndRestaurantId(id, restaurantId);
+        if (mesaOpt.isEmpty()) {
+            return "redirect:/mesa";
+        }
+        Mesa mesa = mesaOpt.get();
+        model.addAttribute("mesaDetalle", mesa);
 
-            List<PedidoDetalleDTO> pedidosDTO = new ArrayList<>();
-            if (mesa.getPedidosId() != null) {
-                for (String pedidoId : mesa.getPedidosId()) {
-                    pedidoRep.findById(pedidoId).ifPresent(pedido -> {
-                        PedidoDetalleDTO dto = convertirPedidoADTO(pedido);
-                        pedidosDTO.add(dto);
-                    });
-                }
+        List<PedidoDetalleDTO> pedidosDTO = new ArrayList<>();
+        if (mesa.getPedidosId() != null) {
+            for (String pedidoId : mesa.getPedidosId()) {
+                pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).ifPresent(pedido -> {
+                    PedidoDetalleDTO dto = convertirPedidoADTO(pedido, restaurantId);
+                    pedidosDTO.add(dto);
+                });
             }
-            model.addAttribute("pedidos", pedidosDTO);
+        }
+        model.addAttribute("pedidos", pedidosDTO);
 
-            if (mesa.getMeseroId() != null) {
-                userRep.findById(mesa.getMeseroId())
-                        .ifPresent(mesero -> model.addAttribute("nombreMesero", mesero.getName()));
-            }
-        });
+        if (mesa.getMeseroId() != null) {
+            userRep.findByIdAndRestaurantId(mesa.getMeseroId(), restaurantId)
+                    .ifPresent(mesero -> model.addAttribute("nombreMesero", mesero.getName()));
+        }
 
         return "mesa";
     }
 
-    private PedidoDetalleDTO convertirPedidoADTO(Pedido pedido) {
+    private PedidoDetalleDTO convertirPedidoADTO(Pedido pedido, Long restaurantId) {
         PedidoDetalleDTO dto = new PedidoDetalleDTO();
         dto.setId(pedido.getId());
         dto.setFecha(pedido.getFecha());
         dto.setTotal(pedido.getTotal());
         dto.setPagado(pedido.isPagado());
 
-        if (pedido.getMeseroId() != null) {
-            userRep.findById(pedido.getMeseroId())
+        if (pedido.getMeseroId() != null && restaurantId != null) {
+            userRep.findByIdAndRestaurantId(pedido.getMeseroId(), restaurantId)
                     .ifPresent(mesero -> dto.setNombreMesero(mesero.getName()));
         }
 
@@ -145,7 +152,12 @@ public class MesaController {
     @PostMapping("/{id}/generar-factura")
     @Transactional
     public String generarFactura(@PathVariable String id, RedirectAttributes redirect) {
-        Optional<Mesa> optionalMesa = mesaRepository.findById(id);
+        Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo");
+            return "redirect:/mesa";
+        }
+        Optional<Mesa> optionalMesa = mesaRepository.findByIdAndRestaurantId(id, restaurantId);
 
         if (optionalMesa.isEmpty()) {
             redirect.addFlashAttribute("mensajeError", "Mesa no encontrada");
@@ -164,7 +176,7 @@ public class MesaController {
         String mainPedidoId = mesa.getPedidosId().get(0);
 
         for (String pedidoId : mesa.getPedidosId()) {
-            Optional<Pedido> optionalPedido = pedidoRep.findById(pedidoId);
+            Optional<Pedido> optionalPedido = pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId);
             if (optionalPedido.isPresent()) {
                 Pedido pedido = optionalPedido.get();
                 if (pedido.getItems() != null) {
@@ -179,7 +191,7 @@ public class MesaController {
         factura.setMesaNum(String.valueOf(mesa.getNum()));
 
         if (mesa.getMeseroId() != null) {
-            userRep.findById(mesa.getMeseroId())
+            userRep.findByIdAndRestaurantId(mesa.getMeseroId(), restaurantId)
                     .ifPresent(mesero -> factura.setMeseroName(mesero.getName()));
         }
 

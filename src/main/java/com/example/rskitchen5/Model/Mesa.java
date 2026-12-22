@@ -5,7 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "mesas")
+@Table(
+    name = "mesas",
+    uniqueConstraints = @UniqueConstraint(name = "uk_mesas_restaurant_num", columnNames = {"restaurant_id", "num"}),
+    indexes = @Index(name = "idx_mesas_restaurant", columnList = "restaurant_id")
+)
 public class Mesa {
 
     @Id
@@ -19,6 +23,7 @@ public class Mesa {
 
     private String meseroId;
 
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     @ElementCollection(fetch = FetchType.EAGER)

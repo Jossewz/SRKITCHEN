@@ -2,6 +2,7 @@ package com.example.rskitchen5.Controller;
 
 import com.example.rskitchen5.Model.*;
 import com.example.rskitchen5.Repository.*;
+import com.example.rskitchen5.Security.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,34 +36,41 @@ public class PedidoController {
             @RequestParam(name = "mesaId", required = false) String mesaIdParam,
             Model model) {
         try {
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
             Pedido pedido;
             boolean modoEdicion = false;
 
             if (id != null && !id.isEmpty()) {
-                pedido = pedidoRep.findById(id)
+                if (restaurantId == null) {
+                    throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+                }
+                pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
                         .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
                 modoEdicion = true;
             } else {
                 pedido = new Pedido();
-                if (mesaIdParam != null && !mesaIdParam.trim().isEmpty()) {
-                    pedido.setMesaId(mesaIdParam.trim());
-                    mesaRep.findById(mesaIdParam.trim()).ifPresent(m -> pedido.setMesaNum(m.getNum()));
+                if (mesaIdParam != null && !mesaIdParam.trim().isEmpty() && restaurantId != null) {
+                    mesaRep.findByIdAndRestaurantId(mesaIdParam.trim(), restaurantId).ifPresent(m -> {
+                        pedido.setMesaId(m.getId());
+                        pedido.setMesaNum(m.getNum());
+                    });
                 }
 
                 // Autocompletar con el mesero autenticado si el usuario conectado tiene rol ROLE_MESERO
                 org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
                 if (auth != null && auth.getPrincipal() instanceof com.example.rskitchen5.Security.UserPrincipal up) {
                     if ("ROLE_MESERO".equalsIgnoreCase(up.getRole()) || up.getRole().toUpperCase().endsWith("MESERO")) {
-                        userRep.findByMail(up.getUsername()).ifPresent(u -> {
-                            pedido.setMeseroId(String.valueOf(u.getId()));
-                            pedido.setMeseroName(u.getName());
-                            model.addAttribute("meseroFijo", u);
-                        });
+                        userRep.findByMail(up.getUsername())
+                                .filter(u -> restaurantId != null && restaurantId.equals(u.getRestaurantId()))
+                                .ifPresent(u -> {
+                                    pedido.setMeseroId(String.valueOf(u.getId()));
+                                    pedido.setMeseroName(u.getName());
+                                    model.addAttribute("meseroFijo", u);
+                                });
                     }
                 }
             }
 
-            Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
             model.addAttribute("pedido", pedido);
             model.addAttribute("modoEdicion", modoEdicion);
             model.addAttribute("mesas", (restaurantId != null) ? mesaRep.findByRestaurantIdAndOcupadoFalse(restaurantId)
@@ -92,12 +100,17 @@ public class PedidoController {
     @GetMapping("/detalle/{id}")
     public String verDetalleComanda(@PathVariable("id") String id, Model model) {
         try {
-            Pedido pedido = pedidoRep.findById(id)
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                return "redirect:/pedidos?error=No+se+pudo+identificar+el+restaurante+activo";
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado con ID: " + id));
 
             if (pedido.getMeseroName() == null || pedido.getMeseroName().isBlank()) {
                 if (pedido.getMeseroId() != null) {
-                    userRep.findById(pedido.getMeseroId()).ifPresent(m -> pedido.setMeseroName(m.getName()));
+                    userRep.findByIdAndRestaurantId(pedido.getMeseroId(), restaurantId)
+                            .ifPresent(m -> pedido.setMeseroName(m.getName()));
                 }
             }
 
@@ -111,31 +124,31 @@ public class PedidoController {
     @GetMapping("/editar/{id}")
     public String mostrarFormularioEdicion(@PathVariable("id") String id, Model model) {
         try {
-            Pedido pedido = pedidoRep.findById(id)
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
 
             if (pedido.getMeseroId() != null) {
-                User mesero = userRep.findById(pedido.getMeseroId()).orElse(new User());
+                User mesero = userRep.findByIdAndRestaurantId(pedido.getMeseroId(), restaurantId).orElse(new User());
                 pedido.setMeseroName(mesero.getName());
             }
 
             Mesa mesaActual = null;
             if (pedido.getMesaId() != null) {
-                mesaActual = mesaRep.findById(pedido.getMesaId()).orElse(null);
+                mesaActual = mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).orElse(null);
             }
 
-            Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
-            List<Mesa> mesas = (restaurantId != null) ? mesaRep.findByRestaurantId(restaurantId)
-                    : Collections.emptyList();
+            List<Mesa> mesas = mesaRep.findByRestaurantId(restaurantId);
 
             model.addAttribute("pedido", pedido);
             model.addAttribute("mesas", mesas);
             model.addAttribute("mesaActual", mesaActual);
-            model.addAttribute("platillosDisponibles",
-                    (restaurantId != null) ? platilloRep.findByRestaurantId(restaurantId) : Collections.emptyList());
+            model.addAttribute("platillosDisponibles", platilloRep.findByRestaurantId(restaurantId));
 
-            List<User> meseros = (restaurantId != null) ? userRep.findMeserosByRestaurantId(restaurantId)
-                    : Collections.emptyList();
+            List<User> meseros = userRep.findMeserosByRestaurantId(restaurantId);
             model.addAttribute("meseros", meseros);
 
             return "pedido-editar";
@@ -161,11 +174,15 @@ public class PedidoController {
             @RequestParam(value = "nuevosPlatillos", required = false) List<String> platillosNuevosIds,
             @RequestParam(value = "nuevasCantidades", required = false) List<Integer> cantidadesNuevas,
             Model model) {
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
         try {
-            Pedido pedido = pedidoRep.findById(pedidoId)
+            if (restaurantId == null) {
+                throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado con ID: " + pedidoId));
 
-            Mesa mesa = mesaRep.findById(mesaId)
+            Mesa mesa = mesaRep.findByIdAndRestaurantId(mesaId, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada con ID: " + mesaId));
             pedido.setMesaId(mesaId);
             pedido.setMesaNum(mesa.getNum());
@@ -202,7 +219,7 @@ public class PedidoController {
                         Integer cantidad = cantidadesNuevas.get(i);
                         if (cantidad != null && cantidad > 0 && !existingItemsMap.containsKey(platilloId)) { // Evitar
                                                                                                              // duplicados
-                            Platillo platillo = platilloRep.findById(platilloId)
+                            Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                                     .orElseThrow(() -> new IllegalArgumentException(
                                             "Platillo nuevo no encontrado con ID: " + platilloId));
                             ItemPedido nuevoItem = new ItemPedido();
@@ -234,23 +251,29 @@ public class PedidoController {
 
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", "Error al editar el pedido: " + e.getMessage());
-            recargarDatosModeloParaEdicion(model, pedidoRep.findById(pedidoId).orElse(new Pedido()));
+            Pedido recarga = (restaurantId != null)
+                    ? pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).orElse(new Pedido())
+                    : new Pedido();
+            recargarDatosModeloParaEdicion(model, recarga);
             return "pedido-editar";
         } catch (Exception e) {
             model.addAttribute("error", "Error inesperado al editar el pedido: " + e.getMessage());
-            recargarDatosModeloParaEdicion(model, pedidoRep.findById(pedidoId).orElse(new Pedido()));
+            Pedido recarga = (restaurantId != null)
+                    ? pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).orElse(new Pedido())
+                    : new Pedido();
+            recargarDatosModeloParaEdicion(model, recarga);
             return "pedido-editar";
         }
     }
 
     private void recargarDatosModeloParaEdicion(Model model, Pedido pedido) {
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
         model.addAttribute("pedido", pedido);
-        if (pedido.getMesaId() != null) {
-            model.addAttribute("mesaActual", mesaRep.findById(pedido.getMesaId()).orElse(null));
+        if (pedido.getMesaId() != null && restaurantId != null) {
+            model.addAttribute("mesaActual", mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).orElse(null));
         } else {
             model.addAttribute("mesaActual", null);
         }
-        Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
         model.addAttribute("mesas",
                 (restaurantId != null) ? mesaRep.findByRestaurantId(restaurantId) : Collections.emptyList());
         model.addAttribute("platillosDisponibles",
@@ -279,16 +302,20 @@ public class PedidoController {
         }
 
         try {
-            Mesa mesa = mesaRep.findById(pedido.getMesaId())
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+            }
+            Mesa mesa = mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada"));
-            User mesero = userRep.findById(pedido.getMeseroId())
+            User mesero = userRep.findByIdAndRestaurantId(pedido.getMeseroId(), restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Mesero no encontrado"));
 
             List<ItemPedido> items = new ArrayList<>();
             for (String platilloId : platillosSeleccionadosIds) {
                 String cantidadStr = allParams.get("cantidad_" + platilloId);
                 int cantidad = parseCantidad(cantidadStr);
-                Platillo platillo = platilloRep.findById(platilloId)
+                Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                         .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado: " + platilloId));
                 ItemPedido item = new ItemPedido();
                 item.setName(platillo.getName());
@@ -325,11 +352,11 @@ public class PedidoController {
         return pedidos.stream()
                 .map(pedido -> {
                     if (pedido.getMesaId() != null) {
-                        Mesa mesa = mesaRep.findById(pedido.getMesaId()).orElse(new Mesa());
+                        Mesa mesa = mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).orElse(new Mesa());
                         pedido.setMesaNum(mesa.getNum());
                     }
                     if (pedido.getMeseroId() != null) {
-                        User mesero = userRep.findById(pedido.getMeseroId()).orElse(new User());
+                        User mesero = userRep.findByIdAndRestaurantId(pedido.getMeseroId(), restaurantId).orElse(new User());
                         pedido.setMeseroName(mesero.getName());
                     }
                     return pedido;
@@ -380,7 +407,11 @@ public class PedidoController {
 
     private String actualizarPedidoExistente(Pedido pedidoForm, Mesa mesa, User mesero,
             List<String> platillosIds, Map<String, String> allParams, Model model) {
-        Pedido pedidoExistente = pedidoRep.findById(pedidoForm.getId())
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+        }
+        Pedido pedidoExistente = pedidoRep.findByIdAndRestaurantId(pedidoForm.getId(), restaurantId)
                 .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado para actualizar"));
 
         pedidoExistente.setMesaId(mesa.getId());
@@ -394,7 +425,7 @@ public class PedidoController {
             for (String platilloId : platillosIds) {
                 String cantidadStr = allParams.get("cantidad_" + platilloId);
                 int cantidad = parseCantidad(cantidadStr);
-                Platillo platillo = platilloRep.findById(platilloId)
+                Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                         .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado: " + platilloId));
                 ItemPedido item = new ItemPedido();
                 item.setName(platillo.getName());
@@ -422,7 +453,10 @@ public class PedidoController {
     private String crearNuevoPedido(Pedido pedidoData, Mesa mesa, User mesero,
             List<String> platillosIds, Map<String, String> allParams, Model model) {
         Pedido nuevoPedido = new Pedido();
-        Long restaurantId = com.example.rskitchen5.Security.TenantContext.getCurrentRestaurantId();
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+        }
         nuevoPedido.setRestaurantId(restaurantId);
         nuevoPedido.setMesaId(mesa.getId());
         nuevoPedido.setMesaNum(mesa.getNum());
@@ -435,7 +469,7 @@ public class PedidoController {
             for (String platilloId : platillosIds) {
                 String cantidadStr = allParams.get("cantidad_" + platilloId);
                 int cantidad = parseCantidad(cantidadStr);
-                Platillo platillo = platilloRep.findById(platilloId)
+                Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                         .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado: " + platilloId));
                 ItemPedido item = new ItemPedido();
                 item.setName(platillo.getName());
@@ -469,8 +503,9 @@ public class PedidoController {
         } else {
             model.addAttribute("mesas",
                     (restaurantId != null) ? mesaRep.findByRestaurantId(restaurantId) : Collections.emptyList());
-            if (pedido.getMesaId() != null) {
-                mesaRep.findById(pedido.getMesaId()).ifPresent(mesa -> model.addAttribute("mesaActual", mesa));
+            if (pedido.getMesaId() != null && restaurantId != null) {
+                mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId)
+                        .ifPresent(mesa -> model.addAttribute("mesaActual", mesa));
             }
         }
         model.addAttribute("platillos",
@@ -491,10 +526,14 @@ public class PedidoController {
             @RequestParam(value = "nuevosPlatillos", required = false) List<String> nuevosPlatillosIds,
             @RequestParam(value = "nuevasCantidades", required = false) List<Integer> nuevasCantidades,
             Model model) {
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
         try {
-            Pedido pedido = pedidoRep.findById(pedidoId)
+            if (restaurantId == null) {
+                throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
-            Mesa mesa = mesaRep.findById(mesaId)
+            Mesa mesa = mesaRep.findByIdAndRestaurantId(mesaId, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada"));
             pedido.setMesaId(mesa.getId());
             pedido.setMesaNum(mesa.getNum());
@@ -506,7 +545,7 @@ public class PedidoController {
                     String platilloId = platillosIds.get(i);
                     Integer cantidad = cantidades.get(i);
                     if (platilloId != null && !platilloId.isEmpty() && cantidad != null && cantidad > 0) {
-                        Platillo platillo = platilloRep.findById(platilloId)
+                        Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                                 .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado"));
                         ItemPedido item = new ItemPedido();
                         item.setProductId(platillo.getId());
@@ -526,7 +565,7 @@ public class PedidoController {
                     if (platilloId != null && !platilloId.isEmpty()) {
                         Integer cantidad = nuevasCantidades.get(i);
                         if (cantidad != null && cantidad > 0) {
-                            Platillo platillo = platilloRep.findById(platilloId)
+                            Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                                     .orElseThrow(() -> new IllegalArgumentException("Platillo no encontrado"));
                             Optional<ItemPedido> itemExistente = itemsActualizados.stream()
                                     .filter(item -> item.getProductId().equals(platilloId))
@@ -555,12 +594,16 @@ public class PedidoController {
             return "redirect:/pedidos?exito=Pedido+editado+correctamente";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", "Error al editar el pedido: " + e.getMessage());
-            Pedido pedidoParaRecarga = pedidoRep.findById(pedidoId).orElse(new Pedido());
+            Pedido pedidoParaRecarga = (restaurantId != null)
+                    ? pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).orElse(new Pedido())
+                    : new Pedido();
             recargarDatosModeloParaEdicion(model, pedidoParaRecarga);
             return "pedido-editar";
         } catch (Exception e) {
             model.addAttribute("error", "Error inesperado al editar el pedido: " + e.getMessage());
-            Pedido pedidoParaRecarga = pedidoRep.findById(pedidoId).orElse(new Pedido());
+            Pedido pedidoParaRecarga = (restaurantId != null)
+                    ? pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId).orElse(new Pedido())
+                    : new Pedido();
             recargarDatosModeloParaEdicion(model, pedidoParaRecarga);
             return "pedido-editar";
         }
@@ -577,14 +620,20 @@ public class PedidoController {
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        Pedido pedido = pedidoRep.findById(id).orElse(null);
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            redirectAttributes.addFlashAttribute("error", "No se pudo identificar el restaurante activo.");
+            return "redirect:/pedidos";
+        }
+
+        Pedido pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId).orElse(null);
         if (pedido == null) {
             redirectAttributes.addFlashAttribute("error", "Pedido no encontrado para editar.");
             return "redirect:/pedidos";
         }
 
-        Mesa mesaDelPedido = mesaRep.findById(pedido.getMesaId()).orElse(null);
-        Mesa mesaParaActualizar = mesaRep.findById(mesaId).orElse(mesaDelPedido);
+        Mesa mesaDelPedido = mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).orElse(null);
+        Mesa mesaParaActualizar = mesaRep.findByIdAndRestaurantId(mesaId, restaurantId).orElse(mesaDelPedido);
 
         if (mesaParaActualizar == null) {
             redirectAttributes.addFlashAttribute("error", "Mesa asociada al pedido no encontrada.");
@@ -601,7 +650,7 @@ public class PedidoController {
                     String platilloId = itemsExistentes.get(i);
                     Integer cantidad = cantidadesExistentes.get(i);
                     if (platilloId != null && !platilloId.isEmpty() && cantidad != null && cantidad > 0) {
-                        Platillo platillo = platilloRep.findById(platilloId)
+                        Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                                 .orElseThrow(() -> new IllegalArgumentException(
                                         "Platillo existente no encontrado: " + platilloId));
                         ItemPedido item = new ItemPedido();
@@ -620,7 +669,7 @@ public class PedidoController {
                     String platilloId = nuevosPlatillos.get(i);
                     Integer cantidad = nuevasCantidades.get(i);
                     if (platilloId != null && !platilloId.isEmpty() && cantidad != null && cantidad > 0) {
-                        Platillo platillo = platilloRep.findById(platilloId)
+                        Platillo platillo = platilloRep.findByIdAndRestaurantId(platilloId, restaurantId)
                                 .orElseThrow(() -> new IllegalArgumentException(
                                         "Platillo nuevo no encontrado: " + platilloId));
 
@@ -664,10 +713,14 @@ public class PedidoController {
     @GetMapping("/eliminar/{id}")
     public String eliminarPedido(@PathVariable("id") String id, RedirectAttributes redirectAttributes) {
         try {
-            Pedido pedido = pedidoRep.findById(id)
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
                     .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
 
-            Mesa mesa = mesaRep.findById(pedido.getMesaId()).orElse(null);
+            Mesa mesa = mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).orElse(null);
             if (mesa != null && mesa.getPedidosId() != null) {
                 mesa.getPedidosId().remove(pedido.getId());
                 if (mesa.getPedidosId().isEmpty()) {

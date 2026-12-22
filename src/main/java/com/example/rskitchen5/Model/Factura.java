@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "facturas")
+@Table(name = "facturas", indexes = @Index(name = "idx_facturas_restaurant", columnList = "restaurant_id"))
 public class Factura {
 
     @Id
@@ -33,6 +33,7 @@ public class Factura {
     @Enumerated(EnumType.STRING)
     private EstadoFacturaDTO estado;
 
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     public Factura() {

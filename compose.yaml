@@ -56,6 +56,8 @@ services:
       CREATOR_PASSWORD: ${CREATOR_PASSWORD:-creator123}
       JWT_SECRET: ${JWT_SECRET:-rskitchen_super_secret_jwt_key_at_least_256_bits_length_123456789_abcdefg}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
     ports:
       - '8080:8080'

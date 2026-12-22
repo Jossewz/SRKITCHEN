@@ -11,6 +11,8 @@ import com.example.rskitchen5.Repository.MesaRep;
 import com.example.rskitchen5.Repository.PedidoRep;
 import com.example.rskitchen5.Repository.PlatilloRep;
 import com.example.rskitchen5.Repository.ProductoRep;
+import com.example.rskitchen5.Security.TenantContext;
+import com.example.rskitchen5.Security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -50,34 +52,54 @@ public class ChatbotService {
         // ─────────────────────────────────────────────
 
         public String askQuestion(String userQuestion) {
+                Long restaurantId = TenantContext.getCurrentRestaurantId();
+                if (restaurantId == null) {
+                        return "⚠️ No se pudo identificar un restaurante activo en tu sesión.";
+                }
 
                 String q = userQuestion.toLowerCase().trim();
 
                 // ── MESAS ──────────────────────────────────
-                if (esComandoEliminarMesa(q))
-                        return eliminarMesaPorNumero(q);
+                if (esComandoEliminarMesa(q)) {
+                        if (!esAdminOCreador()) {
+                                return "⛔ Solo un administrador puede eliminar mesas.";
+                        }
+                        return eliminarMesaPorNumero(q, restaurantId);
+                }
                 if (esComandoLiberarMesa(q))
-                        return liberarMesa(q);
+                        return liberarMesa(q, restaurantId);
                 if (esComandoOcuparMesa(q))
-                        return ocuparMesa(q);
+                        return ocuparMesa(q, restaurantId);
                 if (esComandoAsignarMesero(q))
-                        return asignarMesero(userQuestion);
+                        return asignarMesero(userQuestion, restaurantId);
                 if (esComandoRemoverMesero(q))
-                        return removerMesero(q);
+                        return removerMesero(q, restaurantId);
                 if (esComandoLimpiarPedidos(q))
-                        return limpiarPedidos(q);
+                        return limpiarPedidos(q, restaurantId);
 
                 // ── PLATILLOS ──────────────────────────────
                 // IMPORTANTE: el orden importa — editar antes que agregar
-                if (esComandoEliminarPlatillo(q))
-                        return eliminarPlatillo(userQuestion);
-                if (esComandoEditarPlatillo(q))
-                        return editarPlatillo(userQuestion);
-                if (esComandoAgregarPlatillo(q))
-                        return agregarPlatillo(userQuestion);
+                if (esComandoEliminarPlatillo(q)) {
+                        if (!esAdminOCreador()) {
+                                return "⛔ Solo un administrador puede eliminar platillos.";
+                        }
+                        return eliminarPlatillo(userQuestion, restaurantId);
+                }
+                if (esComandoEditarPlatillo(q)) {
+                        if (!esAdminOCreador()) {
+                                return "⛔ Solo un administrador puede editar platillos.";
+                        }
+                        return editarPlatillo(userQuestion, restaurantId);
+                }
+                if (esComandoAgregarPlatillo(q)) {
+                        if (!esAdminOCreador()) {
+                                return "⛔ Solo un administrador puede agregar platillos.";
+                        }
+                        return agregarPlatillo(userQuestion, restaurantId);
+                }
 
                 // ── CONSULTAS INFORMATIVAS (Groq + RAG) ────
-                String context = generateSmartContext(q);
+                String context = generateSmartContext(q, restaurantId);
 
                 String prompt = """
                                 Eres un asistente inteligente y amigable de un restaurante.
@@ -93,6 +115,16 @@ public class ChatbotService {
                                 """.formatted(context, userQuestion);
 
                 return groqApiClient.askGroq(prompt);
+        }
+
+        private boolean esAdminOCreador() {
+                UserPrincipal user = TenantContext.getCurrentUser();
+                if (user == null || user.getRole() == null) {
+                        return false;
+                }
+                String role = user.getRole().toUpperCase();
+                return "ADMIN".equals(role) || "ROLE_ADMIN".equals(role)
+                                || "CREATOR".equals(role) || "ROLE_CREATOR".equals(role);
         }
 
         // ═════════════════════════════════════════════
@@ -187,20 +219,20 @@ public class ChatbotService {
         // ACCIONES — MESAS
         // ═════════════════════════════════════════════
 
-        private String eliminarMesaPorNumero(String q) {
+        private String eliminarMesaPorNumero(String q, Long restaurantId) {
                 int num = extraerNumeroMesa(q);
                 if (num == -1)
                         return "No pude identificar el número de mesa. Ejemplo: 'elimina la mesa 3'.";
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
-                mesaRep.deleteById(opt.get().getId());
+                mesaRep.delete(opt.get());
                 return "✅ Mesa número " + num + " eliminada correctamente.";
         }
 
-        private String liberarMesa(String q) {
+        private String liberarMesa(String q, Long restaurantId) {
                 int num = extraerNumeroMesa(q);
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
                 Mesa m = opt.get();
@@ -211,9 +243,9 @@ public class ChatbotService {
                 return "✅ Mesa " + num + " liberada (libre, sin mesero, sin pedidos).";
         }
 
-        private String ocuparMesa(String q) {
+        private String ocuparMesa(String q, Long restaurantId) {
                 int num = extraerNumeroMesa(q);
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
                 Mesa m = opt.get();
@@ -222,10 +254,10 @@ public class ChatbotService {
                 return "✅ Mesa " + num + " marcada como ocupada.";
         }
 
-        private String asignarMesero(String original) {
+        private String asignarMesero(String original, Long restaurantId) {
                 String q = original.toLowerCase();
                 int num = extraerNumeroMesa(q);
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
                 String meseroId = extraerMeseroId(original);
@@ -238,9 +270,9 @@ public class ChatbotService {
                 return "✅ Mesero '" + meseroId + "' asignado a la mesa " + num + ".";
         }
 
-        private String removerMesero(String q) {
+        private String removerMesero(String q, Long restaurantId) {
                 int num = extraerNumeroMesa(q);
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
                 Mesa m = opt.get();
@@ -249,9 +281,9 @@ public class ChatbotService {
                 return "✅ Mesero removido de la mesa " + num + ".";
         }
 
-        private String limpiarPedidos(String q) {
+        private String limpiarPedidos(String q, Long restaurantId) {
                 int num = extraerNumeroMesa(q);
-                Optional<Mesa> opt = buscarMesaPorNum(num);
+                Optional<Mesa> opt = buscarMesaPorNum(num, restaurantId);
                 if (opt.isEmpty())
                         return "No encontré ninguna mesa con el número " + num + ".";
                 Mesa m = opt.get();
@@ -277,7 +309,7 @@ public class ChatbotService {
          *
          * Intenta el formato natural primero; si falla, cae al clásico.
          */
-        private String agregarPlatillo(String original) {
+        private String agregarPlatillo(String original, Long restaurantId) {
 
                 String nombre;
                 double precio;
@@ -313,7 +345,8 @@ public class ChatbotService {
                 Platillo nuevo = new Platillo();
                 nuevo.setName(nombre.trim());
                 nuevo.setPrice(precio);
-                
+                nuevo.setRestaurantId(restaurantId);
+
                 platilloRep.save(nuevo);
 
                 return "✅ Platillo '" + nuevo.getName() + "' guardado en la BD\n"
@@ -401,14 +434,14 @@ public class ChatbotService {
          * "cambia cantidad del platillo nombre=Sisa cantidad=5"
          * "modifica platillo nombre=Sisa nuevonombre=Sisa Especial"
          */
-        private String editarPlatillo(String original) {
+        private String editarPlatillo(String original, Long restaurantId) {
                 String nombre = extraerCampoTexto(original, "nombre");
 
                 if (nombre == null || nombre.isBlank())
                         return "⚠️ Necesito el nombre del platillo. Ejemplo: editar platillo nombre=Pizza precio=15.0";
 
-                // Buscar en BD igual que findById en el controlador
-                Optional<Platillo> opt = platilloRep.findAll().stream()
+                // Buscar en BD dentro del restaurante actual
+                Optional<Platillo> opt = platilloRep.findByRestaurantId(restaurantId).stream()
                                 .filter(p -> p.getName().equalsIgnoreCase(nombre.trim()))
                                 .findFirst();
 
@@ -448,20 +481,20 @@ public class ChatbotService {
          *
          * Formato: "elimina platillo nombre=Sisa"
          */
-        private String eliminarPlatillo(String original) {
+        private String eliminarPlatillo(String original, Long restaurantId) {
                 String nombre = extraerCampoTexto(original, "nombre");
 
                 if (nombre == null || nombre.isBlank())
                         return "⚠️ Necesito el nombre. Ejemplo: elimina platillo nombre=Sisa";
 
-                Optional<Platillo> opt = platilloRep.findAll().stream()
+                Optional<Platillo> opt = platilloRep.findByRestaurantId(restaurantId).stream()
                                 .filter(p -> p.getName().equalsIgnoreCase(nombre.trim()))
                                 .findFirst();
 
                 if (opt.isEmpty())
                         return "No encontré ningún platillo llamado '" + nombre + "'.";
 
-                platilloRep.deleteById(opt.get().getId()); // ← mismo método que usa PlatilloController
+                platilloRep.delete(opt.get());
 
                 return "✅ Platillo '" + nombre + "' eliminado de la BD.";
         }
@@ -520,23 +553,21 @@ public class ChatbotService {
                 return -1;
         }
 
-        private Optional<Mesa> buscarMesaPorNum(int num) {
-                return mesaRep.findAll().stream()
-                                .filter(m -> m.getNum() == num)
-                                .findFirst();
+        private Optional<Mesa> buscarMesaPorNum(int num, Long restaurantId) {
+                return mesaRep.findByRestaurantIdAndNum(restaurantId, num);
         }
 
         // ═════════════════════════════════════════════
         // RAG DINÁMICO (consultas informativas)
         // ═════════════════════════════════════════════
 
-        private String generateSmartContext(String question) {
+        private String generateSmartContext(String question, Long restaurantId) {
 
                 if (question.contains("mas vendido") || question.contains("más vendido")
                                 || question.contains("menos vendido") || question.contains("popular")
                                 || question.contains("vende mas") || question.contains("vende más")) {
 
-                        List<Pedido> pedidos = pedidoRep.findAll();
+                        List<Pedido> pedidos = pedidoRep.findByRestaurantId(restaurantId);
                         Map<String, Integer> ventas = new HashMap<>();
                         for (Pedido p : pedidos) {
                                 if (p.getItems() != null) {
@@ -569,7 +600,7 @@ public class ChatbotService {
                 }
 
                 if (question.contains("mesa") || question.contains("libre") || question.contains("ocupada")) {
-                        List<Mesa> mesas = mesaRep.findAll();
+                        List<Mesa> mesas = mesaRep.findByRestaurantId(restaurantId);
                         long ocupadas = mesas.stream().filter(Mesa::isOcupado).count();
                         String detalle = mesas.stream()
                                         .map(m -> "- Mesa " + m.getNum()
@@ -590,7 +621,7 @@ public class ChatbotService {
                 if (question.contains("menu") || question.contains("menú")
                                 || question.contains("platillo") || question.contains("comida")
                                 || question.contains("pizza") || question.contains("hamburguesa")) {
-                        List<Platillo> platillos = platilloRep.findAll();
+                        List<Platillo> platillos = platilloRep.findByRestaurantId(restaurantId);
                         if (platillos.isEmpty())
                                 return "No hay platillos registrados.";
                         return """
@@ -602,7 +633,7 @@ public class ChatbotService {
                 }
 
                 if (question.contains("inventario") || question.contains("stock") || question.contains("producto")) {
-                        List<Producto> productos = productoRep.findAll();
+                        List<Producto> productos = productoRep.findByRestaurantId(restaurantId);
                         if (productos.isEmpty())
                                 return "No hay productos registrados.";
                         return """
@@ -617,7 +648,7 @@ public class ChatbotService {
                 if (question.contains("venta") || question.contains("ingreso")
                                 || question.contains("factura") || question.contains("ganancia")
                                 || question.contains("dinero")) {
-                        List<Factura> facturas = facturaRep.findAll();
+                        List<Factura> facturas = facturaRep.findByRestaurantId(restaurantId);
                         double ingresos = 0;
                         int pagadas = 0, pendientes = 0;
                         for (Factura f : facturas) {
@@ -634,13 +665,13 @@ public class ChatbotService {
                                         """.formatted(pagadas, pendientes, ingresos);
                 }
 
-                return generateGeneralContext();
+                return generateGeneralContext(restaurantId);
         }
 
-        private String generateGeneralContext() {
-                List<Mesa> mesas = mesaRep.findAll();
-                List<Platillo> platillos = platilloRep.findAll();
-                List<Producto> productos = productoRep.findAll();
+        private String generateGeneralContext(Long restaurantId) {
+                List<Mesa> mesas = mesaRep.findByRestaurantId(restaurantId);
+                List<Platillo> platillos = platilloRep.findByRestaurantId(restaurantId);
+                List<Producto> productos = productoRep.findByRestaurantId(restaurantId);
                 long ocupadas = mesas.stream().filter(Mesa::isOcupado).count();
                 return """
                                 INFORMACIÓN GENERAL

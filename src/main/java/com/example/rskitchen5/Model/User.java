@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "usuarios")
+@Table(name = "usuarios", indexes = @Index(name = "idx_usuarios_restaurant", columnList = "restaurant_id"))
 public class User {
 
     @Id
@@ -26,6 +26,7 @@ public class User {
     @Column(nullable = false)
     private String rol;
 
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     @Column(nullable = false)

@@ -22,6 +22,15 @@ public interface MesaRep extends JpaRepository<Mesa, Long> {
 
     Optional<Mesa> findByIdAndRestaurantId(Long id, Long restaurantId);
 
+    default Optional<Mesa> findByIdAndRestaurantId(String id, Long restaurantId) {
+        if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();
+        try {
+            return findByIdAndRestaurantId(Long.parseLong(id.trim()), restaurantId);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     default Optional<Mesa> findById(String id) {
         if (id == null || id.trim().isEmpty()) return Optional.empty();
         try {

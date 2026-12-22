@@ -15,6 +15,15 @@ public interface PlatilloRep extends JpaRepository<Platillo, Long> {
 
     Optional<Platillo> findByIdAndRestaurantId(Long id, Long restaurantId);
 
+    default Optional<Platillo> findByIdAndRestaurantId(String id, Long restaurantId) {
+        if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();
+        try {
+            return findByIdAndRestaurantId(Long.parseLong(id.trim()), restaurantId);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     default Optional<Platillo> findById(String id) {
         if (id == null || id.trim().isEmpty()) return Optional.empty();
         try {

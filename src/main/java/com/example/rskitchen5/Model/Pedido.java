@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "pedidos")
+@Table(name = "pedidos", indexes = @Index(name = "idx_pedidos_restaurant", columnList = "restaurant_id"))
 public class Pedido {
 
     @Id
@@ -25,6 +25,7 @@ public class Pedido {
 
     private double total;
     private boolean pagado;
+    @Column(name = "restaurant_id")
     private Long restaurantId;
 
     public Pedido() {

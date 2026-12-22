@@ -24,4 +24,12 @@ public class FacturaServiceImpl implements FacturaService {
         Optional<Factura> optionalFactura = facturaRep.findById(id);
         return optionalFactura.orElse(null);
     }
+
+    @Override
+    public Factura getByIdAndRestaurantId(String id, Long restaurantId) {
+        if (restaurantId == null) {
+            return null;
+        }
+        return facturaRep.findByIdAndRestaurantId(id, restaurantId).orElse(null);
+    }
 }

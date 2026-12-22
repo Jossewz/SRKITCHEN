@@ -80,7 +80,7 @@ class PlatilloControllerTest {
         nuevo.setPrice(18.0);
 
         Producto carne = new Producto("unidades", 10L, "Carne", 3.0, 50);
-        when(productoRep.findById(10L)).thenReturn(Optional.of(carne));
+        when(productoRep.findByIdAndRestaurantId(10L, 1L)).thenReturn(Optional.of(carne));
 
         String view = platilloController.crearPlatillo(nuevo, List.of(10L), List.of(2.0), model);
 

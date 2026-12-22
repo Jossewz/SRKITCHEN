@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,9 +23,9 @@ public class ProductoController {
     @GetMapping
     public String getAllProductos(Model model) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
-        List<Producto> productos = (restaurantId != null) 
-                ? productoRep.findByRestaurantId(restaurantId) 
-                : java.util.Collections.emptyList();
+        List<Producto> productos = (restaurantId != null)
+                ? productoRep.findByRestaurantId(restaurantId)
+                : Collections.emptyList();
         model.addAttribute("productos", productos);
 
         long criticosCount = productos.stream().filter(p -> p.getStock() <= 5).count();
@@ -42,15 +43,13 @@ public class ProductoController {
     public String agregarProducto(@ModelAttribute("productoForm") Producto producto, RedirectAttributes redirect) {
         try {
             Long restaurantId = TenantContext.getCurrentRestaurantId();
-            if (restaurantId != null) {
-                producto.setRestaurantId(restaurantId);
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se puede agregar producto sin un restaurante activo.");
+                return "redirect:/producto";
             }
-            if (producto.getId() == null || producto.getId().trim().isEmpty()) {
-                producto.setId(null);
-            }
-            if (producto.getId() == null) {
-                producto.setActivo(true);
-            }
+            producto.setId(null);
+            producto.setRestaurantId(restaurantId);
+            producto.setActivo(true);
             if (producto.getUMedida() != null && !producto.getUMedida().trim().isEmpty()) {
                 producto.setCant(producto.getUMedida());
             } else if (producto.getCant() != null && !producto.getCant().trim().isEmpty()) {
@@ -59,7 +58,7 @@ public class ProductoController {
             productoRep.save(producto);
             redirect.addFlashAttribute("mensajeExito", "Producto '" + producto.getName() + "' agregado exitosamente.");
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al agregar el producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al agregar el producto.");
         }
         return "redirect:/producto";
     }
@@ -68,15 +67,22 @@ public class ProductoController {
      * Muestra la vista con el producto a editar cargado en el formulario/modal.
      */
     @GetMapping("/editar/{id}")
-    public String editarProducto(@PathVariable String id, Model model) {
+    public String editarProducto(@PathVariable String id, Model model, RedirectAttributes redirect) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
-        List<Producto> productos = (restaurantId != null) 
-                ? productoRep.findByRestaurantId(restaurantId) 
-                : java.util.Collections.emptyList();
-        model.addAttribute("productos", productos);
+        if (restaurantId == null) {
+            redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+            return "redirect:/producto";
+        }
+        Optional<Producto> productoOpt = productoRep.findByIdAndRestaurantId(id, restaurantId);
+        if (productoOpt.isEmpty()) {
+            redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
+            return "redirect:/producto";
+        }
 
-        Producto producto = productoRep.findById(id).orElse(new Producto());
-        model.addAttribute("productoForm", producto);
+        List<Producto> productos = productoRep.findByRestaurantId(restaurantId);
+        model.addAttribute("productos", productos);
+        model.addAttribute("criticosCount", productos.stream().filter(p -> p.getStock() <= 5).count());
+        model.addAttribute("productoForm", productoOpt.get());
         return "productos";
     }
 
@@ -87,44 +93,46 @@ public class ProductoController {
     public String actualizarProducto(@ModelAttribute("productoForm") Producto producto, RedirectAttributes redirect) {
         try {
             Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se puede actualizar producto sin un restaurante activo.");
+                return "redirect:/producto";
+            }
             if (producto.getIdLong() != null) {
-                Optional<Producto> existingOpt = productoRep.findById(producto.getIdLong());
-                if (existingOpt.isPresent()) {
-                    Producto existing = existingOpt.get();
-                    existing.setName(producto.getName());
-                    if (producto.getDescripcion() != null && !producto.getDescripcion().isEmpty()) {
-                        existing.setDescripcion(producto.getDescripcion());
-                    }
-                    if (producto.getUMedida() != null && !producto.getUMedida().trim().isEmpty()) {
-                        existing.setUMedida(producto.getUMedida());
-                        existing.setCant(producto.getUMedida());
-                    } else if (producto.getCant() != null && !producto.getCant().trim().isEmpty()) {
-                        existing.setCant(producto.getCant());
-                        existing.setUMedida(producto.getCant());
-                    }
-                    if (producto.getPrice() > 0) {
-                        existing.setPrice(producto.getPrice());
-                    }
-                    existing.setStock(producto.getStock());
-                    existing.setActivo(producto.isActivo());
-                    if (restaurantId != null) {
-                        existing.setRestaurantId(restaurantId);
-                    }
-                    productoRep.save(existing);
-                    redirect.addFlashAttribute("mensajeExito", "Producto '" + existing.getName() + "' actualizado exitosamente.");
+                Optional<Producto> existingOpt = productoRep.findByIdAndRestaurantId(producto.getIdLong(), restaurantId);
+                if (existingOpt.isEmpty()) {
+                    redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
                     return "redirect:/producto";
                 }
+                Producto existing = existingOpt.get();
+                existing.setName(producto.getName());
+                if (producto.getDescripcion() != null && !producto.getDescripcion().isEmpty()) {
+                    existing.setDescripcion(producto.getDescripcion());
+                }
+                if (producto.getUMedida() != null && !producto.getUMedida().trim().isEmpty()) {
+                    existing.setUMedida(producto.getUMedida());
+                    existing.setCant(producto.getUMedida());
+                } else if (producto.getCant() != null && !producto.getCant().trim().isEmpty()) {
+                    existing.setCant(producto.getCant());
+                    existing.setUMedida(producto.getCant());
+                }
+                if (producto.getPrice() > 0) {
+                    existing.setPrice(producto.getPrice());
+                }
+                existing.setStock(producto.getStock());
+                existing.setActivo(producto.isActivo());
+                productoRep.save(existing);
+                redirect.addFlashAttribute("mensajeExito", "Producto '" + existing.getName() + "' actualizado exitosamente.");
+                return "redirect:/producto";
             }
-            if (restaurantId != null) {
-                producto.setRestaurantId(restaurantId);
-            }
+
+            producto.setRestaurantId(restaurantId);
             if (producto.getUMedida() != null && (producto.getCant() == null || producto.getCant().isEmpty())) {
                 producto.setCant(producto.getUMedida());
             }
             productoRep.save(producto);
             redirect.addFlashAttribute("mensajeExito", "Producto guardado exitosamente.");
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al actualizar el producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al actualizar el producto.");
         }
         return "redirect:/producto";
     }
@@ -135,7 +143,12 @@ public class ProductoController {
     @PostMapping("/desactivar/{id}")
     public String desactivarProducto(@PathVariable String id, RedirectAttributes redirect) {
         try {
-            Optional<Producto> opt = productoRep.findById(id);
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+                return "redirect:/producto";
+            }
+            Optional<Producto> opt = productoRep.findByIdAndRestaurantId(id, restaurantId);
             if (opt.isPresent()) {
                 Producto producto = opt.get();
                 producto.desactivar();
@@ -145,7 +158,7 @@ public class ProductoController {
                 redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
             }
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al desactivar el producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al desactivar el producto.");
         }
         return "redirect:/producto";
     }
@@ -161,7 +174,12 @@ public class ProductoController {
     @PostMapping("/activar/{id}")
     public String activarProducto(@PathVariable String id, RedirectAttributes redirect) {
         try {
-            Optional<Producto> opt = productoRep.findById(id);
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+                return "redirect:/producto";
+            }
+            Optional<Producto> opt = productoRep.findByIdAndRestaurantId(id, restaurantId);
             if (opt.isPresent()) {
                 Producto producto = opt.get();
                 producto.activar();
@@ -171,7 +189,7 @@ public class ProductoController {
                 redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
             }
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al activar el producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al activar el producto.");
         }
         return "redirect:/producto";
     }
@@ -187,7 +205,12 @@ public class ProductoController {
     @PostMapping("/{id}/toggle-estado")
     public String toggleEstadoProducto(@PathVariable String id, RedirectAttributes redirect) {
         try {
-            Optional<Producto> opt = productoRep.findById(id);
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+                return "redirect:/producto";
+            }
+            Optional<Producto> opt = productoRep.findByIdAndRestaurantId(id, restaurantId);
             if (opt.isPresent()) {
                 Producto producto = opt.get();
                 boolean nuevoEstado = !producto.isActivo();
@@ -199,7 +222,7 @@ public class ProductoController {
                 redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
             }
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al cambiar el estado del producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al cambiar el estado del producto.");
         }
         return "redirect:/producto";
     }
@@ -212,10 +235,20 @@ public class ProductoController {
     @GetMapping("/eliminar/{id}")
     public String eliminarProducto(@PathVariable String id, RedirectAttributes redirect) {
         try {
-            productoRep.deleteById(id);
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirect.addFlashAttribute("mensajeError", "No se pudo identificar el restaurante activo.");
+                return "redirect:/producto";
+            }
+            Optional<Producto> opt = productoRep.findByIdAndRestaurantId(id, restaurantId);
+            if (opt.isEmpty()) {
+                redirect.addFlashAttribute("mensajeError", "Producto no encontrado.");
+                return "redirect:/producto";
+            }
+            productoRep.delete(opt.get());
             redirect.addFlashAttribute("mensajeExito", "Producto eliminado del inventario correctamente.");
         } catch (Exception e) {
-            redirect.addFlashAttribute("mensajeError", "Error al eliminar el producto: " + e.getMessage());
+            redirect.addFlashAttribute("mensajeError", "Error al eliminar el producto.");
         }
         return "redirect:/producto";
     }

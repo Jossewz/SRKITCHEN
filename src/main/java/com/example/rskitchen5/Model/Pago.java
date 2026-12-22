@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "pagos")
+@Table(name = "pagos", indexes = @Index(name = "idx_pagos_restaurant", columnList = "restaurant_id"))
 public class Pago {
 
     @Id
@@ -16,6 +16,9 @@ public class Pago {
     private double monto;
     private LocalDateTime fecha;
     private boolean imprimirCopia;
+
+    @Column(name = "restaurant_id")
+    private Long restaurantId;
 
     public Pago() {
         this.fecha = LocalDateTime.now();
@@ -88,5 +91,13 @@ public class Pago {
 
     public void setMonto(double monto) {
         this.monto = monto;
+    }
+
+    public Long getRestaurantId() {
+        return restaurantId;
+    }
+
+    public void setRestaurantId(Long restaurantId) {
+        this.restaurantId = restaurantId;
     }
 }

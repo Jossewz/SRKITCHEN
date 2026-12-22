@@ -130,11 +130,8 @@
 
     </div>
 
-    <!-- Login via JWT + sessionStorage (independiente por pestaña) -->
+    <!-- Login via JWT HttpOnly cookie emitido por el servidor -->
     <script>
-        // En la pantalla de login, limpiar cualquier sesión residual en esta pestaña
-        sessionStorage.removeItem('rskitchen_jwt');
-
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();
@@ -165,6 +162,7 @@
                 try {
                     const response = await fetch('/api/auth/login', {
                         method: 'POST',
+                        credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ mail: mail, password: password })
                     });
@@ -172,13 +170,7 @@
                     if (response.ok) {
                         const data = await response.json();
 
-                        // Guardar JWT en sessionStorage (INDEPENDIENTE por pestaña)
-                        sessionStorage.setItem('rskitchen_jwt', data.token);
-
-                        // Setear cookie para navegación de página completa
-                        document.cookie = 'rskitchen_jwt=' + data.token + '; path=/; SameSite=Strict';
-
-                        // Redirigir según rol
+                        // Redirigir según rol (la cookie HttpOnly ya fue establecida por el servidor)
                         if (data.role === 'CREATOR' || data.role === 'ROLE_CREATOR') {
                             window.location.href = '/admin/restaurantes';
                         } else {

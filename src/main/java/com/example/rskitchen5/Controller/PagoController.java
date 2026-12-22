@@ -7,12 +7,15 @@ import com.example.rskitchen5.Model.Pedido;
 import com.example.rskitchen5.Repository.FacturaRep;
 import com.example.rskitchen5.Repository.PagoRep;
 import com.example.rskitchen5.Repository.PedidoRep;
+import com.example.rskitchen5.Security.TenantContext;
 import com.example.rskitchen5.Service.InventarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
@@ -35,8 +38,12 @@ public class PagoController {
 
     @GetMapping("/nuevo/{facturaId}")
     public String mostrarFormularioPago(@PathVariable String facturaId, Model model) {
-        Factura factura = facturaRep.findById(facturaId)
-                .orElseThrow(() -> new RuntimeException("Factura no encontrada"));
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada");
+        }
+        Factura factura = facturaRep.findByIdAndRestaurantId(facturaId, restaurantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada"));
         model.addAttribute("factura", factura);
         return "pago_form";
     }
@@ -49,16 +56,22 @@ public class PagoController {
             @RequestParam(required = false) boolean imprimirCopia,
             RedirectAttributes redirect) {
 
+        Long restaurantId = TenantContext.getCurrentRestaurantId();
+        if (restaurantId == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada");
+        }
+
+        Factura factura = facturaRep.findByIdAndRestaurantId(facturaId, restaurantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada"));
+
         Pago pago = new Pago();
         pago.setFacturaId(facturaId);
         pago.setMetodo(metodo);
         pago.setMonto(monto);
         pago.setFecha(LocalDateTime.now());
         pago.setImprimirCopia(imprimirCopia);
+        pago.setRestaurantId(restaurantId);
         pagoRep.save(pago);
-
-        Factura factura = facturaRep.findById(facturaId)
-                .orElseThrow(() -> new RuntimeException("Factura no encontrada"));
 
         boolean yaPagada = factura.isPagada();
         factura.setEstado(EstadoFacturaDTO.APROBADA);
@@ -66,7 +79,7 @@ public class PagoController {
         facturaRep.save(factura);
 
         if (factura.getPedidoId() != null) {
-            pedidoRep.findById(factura.getPedidoId()).ifPresent(pedido -> {
+            pedidoRep.findByIdAndRestaurantId(factura.getPedidoId(), restaurantId).ifPresent(pedido -> {
                 pedido.setPagado(true);
                 pedidoRep.save(pedido);
             });
