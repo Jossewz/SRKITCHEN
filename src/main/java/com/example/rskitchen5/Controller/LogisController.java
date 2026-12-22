@@ -64,9 +64,11 @@ public class LogisController {
                 .filter(p -> p.getFecha() != null && !p.getFecha().isBefore(startOfDay) && p.getFecha().isBefore(endOfDay))
                 .count();
                 
-        // Pedidos activos (no pagados / en cocina)
+        // Pedidos activos (no pagados / no anulados / no entregados)
         List<Pedido> pedidosActivos = todosPedidos.stream()
-                .filter(p -> !p.isPagado())
+                .filter(p -> !p.isPagado()
+                        && p.getEstadoPedido() != com.example.rskitchen5.DTO.EstadoPedidoDTO.ANULADO
+                        && p.getEstadoPedido() != com.example.rskitchen5.DTO.EstadoPedidoDTO.ENTREGADO)
                 .sorted((a, b) -> {
                     if (a.getFecha() == null || b.getFecha() == null) return 0;
                     return b.getFecha().compareTo(a.getFecha());
@@ -74,9 +76,10 @@ public class LogisController {
                 .limit(6)
                 .toList();
 
-        // Ingresos Hoy del restaurante
+        // Ingresos Hoy del restaurante (excluyendo anuladas)
         List<Factura> facturas = (restaurantId != null) ? facturaRep.findByRestaurantId(restaurantId) : java.util.Collections.emptyList();
         double ingresosHoy = facturas.stream()
+                .filter(f -> f.getEstado() != com.example.rskitchen5.DTO.EstadoFacturaDTO.ANULADA)
                 .filter(f -> f.getFecha() != null && !f.getFecha().isBefore(startOfDay) && f.getFecha().isBefore(endOfDay))
                 .mapToDouble(Factura::getTotal)
                 .sum();

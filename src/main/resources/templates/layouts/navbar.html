@@ -22,14 +22,13 @@
         <!-- Derecha: Analytics, Separador y Perfil de Usuario -->
         <div class="flex items-center gap-3 ml-auto">
             
-            <!-- Acceso a Analytics Power BI (Admin) -->
-            <a href="https://app.powerbi.com/view?r=eyJrIjoiZGVhODExZDQtOWEyMi00ODdlLWIzMDQtMWM5Yjc2ZmY4MDZiIiwidCI6IjlkMTJiZjNmLWU0ZjYtNDdhYi05MTJmLTFhMmYwZmM0OGFhNCIsImMiOjR9"
-               target="_blank" rel="noopener noreferrer"
+            <!-- Acceso rápido a Cierre de Caja (Admin) -->
+            <a href="/caja"
                sec:authorize="hasAuthority('ROLE_ADMIN')"
                class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0c6780] bg-sky-50 border border-sky-100 hover:bg-sky-100/80 rounded-lg transition-all"
-               title="Ver Tablero de Datos en Power BI">
-                <i data-lucide="bar-chart-2" class="w-4 h-4 stroke-[2]"></i>
-                <span>Power BI</span>
+               title="Cierre y Arqueo de Caja">
+                <i data-lucide="calculator" class="w-4 h-4 stroke-[2]"></i>
+                <span>Caja</span>
             </a>
 
             <!-- Separador sutil -->

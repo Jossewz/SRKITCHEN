@@ -94,7 +94,10 @@ public class Security {
                                 "/productos",
                                 "/productos/**",
                                 "/configuracion",
-                                "/configuracion/**"
+                                "/configuracion/**",
+                                "/caja",
+                                "/caja/**",
+                                "/factura/anular/**"
                         ).hasAnyAuthority("ROLE_ADMIN", "ROLE_CREATOR")
                         // Protegidos para ADMIN, MESEROS y CREATOR
                         .requestMatchers(
@@ -102,6 +105,8 @@ public class Security {
                                 "/start",
                                 "/mesa",
                                 "/mesa/**",
+                                "/cocina",
+                                "/cocina/**",
                                 "/pedido",
                                 "/pedido/**",
                                 "/pedidos",

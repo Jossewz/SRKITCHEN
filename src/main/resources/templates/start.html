@@ -341,12 +341,20 @@
                     </p>
 
                     <div class="space-y-2">
-                        <a href="https://app.powerbi.com/view?r=eyJrIjoiZGVhODExZDQtOWEyMi00ODdlLWIzMDQtMWM5Yjc2ZmY4MDZiIiwidCI6IjlkMTJiZjNmLWU0ZjYtNDdhYi05MTJmLTFhMmYwZmM0OGFhNCIsImMiOjR9"
-                           target="_blank" rel="noopener noreferrer"
+                        <a href="/caja" sec:authorize="hasAuthority('ROLE_ADMIN')"
                            class="w-full flex items-center justify-between p-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-all cursor-pointer">
                             <span class="flex items-center gap-2">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-300"></i>
-                                <span>Abrir Dashboard Ejecutivo en Power BI</span>
+                                <i data-lucide="calculator" class="w-3.5 h-3.5 text-sky-300"></i>
+                                <span>Cierre y Arqueo de Caja</span>
+                            </span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-sky-300"></i>
+                        </a>
+
+                        <a href="/cocina"
+                           class="w-full flex items-center justify-between p-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-all cursor-pointer">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
+                                <span>Pantalla de Cocina (KDS)</span>
                             </span>
                             <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-sky-300"></i>
                         </a>

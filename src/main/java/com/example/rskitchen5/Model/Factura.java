@@ -128,6 +128,16 @@ public class Factura {
     @Column(name = "cliente_correo", length = 150)
     private String clienteCorreo;
 
+    // ── Auditoría de anulación ──
+    @Column(name = "motivo_anulacion", length = 300)
+    private String motivoAnulacion;
+
+    @Column(name = "anulado_por", length = 150)
+    private String anuladoPor;
+
+    @Column(name = "fecha_anulacion")
+    private LocalDateTime fechaAnulacion;
+
     public Factura() {
         this.estado = EstadoFacturaDTO.PENDIENTE;
         this.fecha = LocalDateTime.now();
@@ -465,5 +475,29 @@ public class Factura {
         return (numeroFactura != null && !numeroFactura.isBlank())
                 ? numeroFactura
                 : ("#" + (id != null ? id : "0"));
+    }
+
+    public String getMotivoAnulacion() {
+        return motivoAnulacion;
+    }
+
+    public void setMotivoAnulacion(String motivoAnulacion) {
+        this.motivoAnulacion = motivoAnulacion;
+    }
+
+    public String getAnuladoPor() {
+        return anuladoPor;
+    }
+
+    public void setAnuladoPor(String anuladoPor) {
+        this.anuladoPor = anuladoPor;
+    }
+
+    public LocalDateTime getFechaAnulacion() {
+        return fechaAnulacion;
+    }
+
+    public void setFechaAnulacion(LocalDateTime fechaAnulacion) {
+        this.fechaAnulacion = fechaAnulacion;
     }
 }

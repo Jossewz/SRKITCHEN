@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/base :: html(~{::content}, 'cocina', 'Pantalla de Cocina (KDS)')}">
+
+<head>
+    <title>Cocina (KDS) – SR Kitchen</title>
+</head>
+
+<body>
+
+<th:block th:fragment="content">
+    <div class="space-y-6"
+         x-data="{
+             autoRefresh: false,
+             timer: null,
+             toggleRefresh() {
+                 this.autoRefresh = !this.autoRefresh;
+                 if (this.autoRefresh) {
+                     this.timer = setInterval(() => window.location.reload(), 15000);
+                 } else if (this.timer) {
+                     clearInterval(this.timer);
+                     this.timer = null;
+                 }
+             }
+         }">
+
+        <!-- Cabecera KDS -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+            <div>
+                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight flex items-center gap-2">
+                    <i data-lucide="flame" class="size-6 text-amber-600"></i>
+                    <span>Pantalla de Cocina (KDS)</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500">
+                    <strong th:text="${totalActivos}">0</strong> comandas activas en cola FIFO
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="toggleRefresh()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer"
+                        :class="autoRefresh ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'">
+                    <i data-lucide="refresh-cw" class="size-3.5" :class="autoRefresh ? 'animate-spin' : ''"></i>
+                    <span x-text="autoRefresh ? 'Auto-actualizando (15s)' : 'Auto-actualizar'">Auto-actualizar</span>
+                </button>
+                <a href="/cocina"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold transition-colors"
+                   style="background-color: #0c6780; color: #ffffff;">
+                    <i data-lucide="rotate-cw" class="size-3.5"></i>
+                    <span>Actualizar</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Tablero 3 columnas -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+
+            <!-- COLUMNA 1: PENDIENTES -->
+            <section class="bg-amber-50/50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-amber-200/80">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-800">Pendientes</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-black"
+                          th:text="${pendientes.size()}">0</span>
+                </div>
+
+                <div th:if="${pendientes.isEmpty()}" class="py-8 text-center text-xs text-amber-700/70 font-medium">
+                    Sin comandas pendientes.
+                </div>
+
+                <div th:each="p : ${pendientes}" class="bg-white rounded-xl border border-amber-200 p-4 shadow-xs space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-base font-black text-slate-900" th:text="'Mesa ' + ${p.mesaNum}">Mesa 1</span>
+                            <span class="block text-[11px] font-mono text-slate-400" th:text="'Comanda #' + ${p.id}">#1</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200"
+                              th:text="${p.fecha != null ? #temporals.format(p.fecha, 'HH:mm') : '--:--'}">12:00</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500" th:if="${p.meseroName != null}">
+                        Mesero: <strong class="text-slate-700" th:text="${p.meseroName}">Carlos</strong>
+                    </div>
+                    <ul class="space-y-1 border-t border-slate-100 pt-2 text-xs">
+                        <li th:each="item : ${p.items}" class="flex justify-between gap-2">
+                            <span class="font-semibold text-slate-800" th:text="${item.name}">Platillo</span>
+                            <span class="font-black text-amber-700" th:text="'x' + (${item.unidades ?: 1})">x1</span>
+                        </li>
+                    </ul>
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <form th:action="@{'/cocina/estado/' + ${p.id}}" method="post" class="flex-1">
+                            <input type="hidden" name="estado" value="EN_PREPARACION">
+                            <button type="submit"
+                                    class="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors cursor-pointer">
+                                Iniciar preparación
+                            </button>
+                        </form>
+                        <a th:href="@{'/pedidos/detalle/' + ${p.id}}"
+                           class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="Ver comanda">
+                            <i data-lucide="eye" class="size-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMNA 2: EN PREPARACIÓN -->
+            <section class="bg-sky-50/50 border border-sky-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-sky-200/80">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-sky-800">En Preparación</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-200 text-sky-900 text-xs font-black"
+                          th:text="${enPreparacion.size()}">0</span>
+                </div>
+
+                <div th:if="${enPreparacion.isEmpty()}" class="py-8 text-center text-xs text-sky-700/70 font-medium">
+                    Sin comandas en preparación.
+                </div>
+
+                <div th:each="p : ${enPreparacion}" class="bg-white rounded-xl border border-sky-200 p-4 shadow-xs space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-base font-black text-slate-900" th:text="'Mesa ' + ${p.mesaNum}">Mesa 1</span>
+                            <span class="block text-[11px] font-mono text-slate-400" th:text="'Comanda #' + ${p.id}">#1</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200"
+                              th:text="${p.fecha != null ? #temporals.format(p.fecha, 'HH:mm') : '--:--'}">12:00</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500" th:if="${p.meseroName != null}">
+                        Mesero: <strong class="text-slate-700" th:text="${p.meseroName}">Carlos</strong>
+                    </div>
+                    <ul class="space-y-1 border-t border-slate-100 pt-2 text-xs">
+                        <li th:each="item : ${p.items}" class="flex justify-between gap-2">
+                            <span class="font-semibold text-slate-800" th:text="${item.name}">Platillo</span>
+                            <span class="font-black text-sky-700" th:text="'x' + (${item.unidades ?: 1})">x1</span>
+                        </li>
+                    </ul>
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <form th:action="@{'/cocina/estado/' + ${p.id}}" method="post" class="flex-1">
+                            <input type="hidden" name="estado" value="LISTO">
+                            <button type="submit"
+                                    class="w-full py-2 px-3 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold transition-colors cursor-pointer"
+                                    style="background-color: #0c6780; color: #ffffff;">
+                                Marcar listo
+                            </button>
+                        </form>
+                        <a th:href="@{'/pedidos/detalle/' + ${p.id}}"
+                           class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="Ver comanda">
+                            <i data-lucide="eye" class="size-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMNA 3: LISTOS -->
+            <section class="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-emerald-200/80">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-emerald-800">Listos para Entregar</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-xs font-black"
+                          th:text="${listos.size()}">0</span>
+                </div>
+
+                <div th:if="${listos.isEmpty()}" class="py-8 text-center text-xs text-emerald-700/70 font-medium">
+                    Sin comandas listas para entregar.
+                </div>
+
+                <div th:each="p : ${listos}" class="bg-white rounded-xl border border-emerald-200 p-4 shadow-xs space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-base font-black text-slate-900" th:text="'Mesa ' + ${p.mesaNum}">Mesa 1</span>
+                            <span class="block text-[11px] font-mono text-slate-400" th:text="'Comanda #' + ${p.id}">#1</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200"
+                              th:text="${p.fecha != null ? #temporals.format(p.fecha, 'HH:mm') : '--:--'}">12:00</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500" th:if="${p.meseroName != null}">
+                        Mesero: <strong class="text-slate-700" th:text="${p.meseroName}">Carlos</strong>
+                    </div>
+                    <ul class="space-y-1 border-t border-slate-100 pt-2 text-xs">
+                        <li th:each="item : ${p.items}" class="flex justify-between gap-2">
+                            <span class="font-semibold text-slate-800" th:text="${item.name}">Platillo</span>
+                            <span class="font-black text-emerald-700" th:text="'x' + (${item.unidades ?: 1})">x1</span>
+                        </li>
+                    </ul>
+                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <form th:action="@{'/cocina/estado/' + ${p.id}}" method="post" class="flex-1">
+                            <input type="hidden" name="estado" value="ENTREGADO">
+                            <button type="submit"
+                                    class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer">
+                                Marcar entregado
+                            </button>
+                        </form>
+                        <a th:href="@{'/pedidos/detalle/' + ${p.id}}"
+                           class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="Ver comanda">
+                            <i data-lucide="eye" class="size-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>

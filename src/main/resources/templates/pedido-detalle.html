@@ -59,8 +59,10 @@
     <div class="header-box">
         <h1>SR KITCHEN</h1>
         <h2>Ticket de Comanda</h2>
-        <span th:if="${!pedido.pagado}" class="comanda-badge badge-pendiente">Comanda en Cocina / Pendiente</span>
-        <span th:if="${pedido.pagado}" class="comanda-badge badge-pagado">Comanda Liquidada / Pagada</span>
+        <span th:if="${pedido.estadoPedido != null and pedido.estadoPedido.name() == 'ANULADO'}" class="comanda-badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca;">ANULADA</span>
+        <span th:if="${!pedido.pagado and (pedido.estadoPedido == null or pedido.estadoPedido.name() != 'ANULADO')}" class="comanda-badge badge-pendiente"
+              th:text="${'Estado: ' + (pedido.estadoPedido != null ? pedido.estadoPedido.name().replace('_', ' ') : 'PENDIENTE')}">PENDIENTE</span>
+        <span th:if="${pedido.pagado and (pedido.estadoPedido == null or pedido.estadoPedido.name() != 'ANULADO')}" class="comanda-badge badge-pagado">Comanda Liquidada / Pagada</span>
     </div>
 
     <div class="info" th:if="${pedido != null}">
@@ -95,6 +97,20 @@
 
     <div class="total" th:if="${pedido != null}">
         Total Comanda: $<span th:text="${#numbers.formatDecimal(pedido.total, 1, 'POINT', 2, 'COMMA')}">0.00</span>
+    </div>
+
+    <div class="info" th:if="${pedido != null and pedido.estadoPedido != null and pedido.estadoPedido.name() == 'ANULADO'}" style="border: 1px solid #fecaca; background: #fef2f2;">
+        <p style="color:#991b1b;"><strong>COMANDA ANULADA</strong></p>
+        <p th:if="${pedido.motivoAnulacion != null}"><strong>Motivo:</strong> <span th:text="${pedido.motivoAnulacion}"></span></p>
+        <p th:if="${pedido.anuladoPor != null}"><strong>Anulado por:</strong> <span th:text="${pedido.anuladoPor}"></span></p>
+    </div>
+
+    <div class="acciones" th:if="${pedido != null and !pedido.pagado and (pedido.estadoPedido == null or pedido.estadoPedido.name() != 'ANULADO')}">
+        <form th:action="@{'/pedidos/anular/' + ${pedido.id}}" method="post" style="display:inline-flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:12px;">
+            <input type="text" name="motivo" required maxlength="300" placeholder="Motivo de anulación..."
+                   style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; min-width:220px;">
+            <button type="submit" style="background-color:#dc2626;">Anular Comanda</button>
+        </form>
     </div>
 
     <div class="acciones">

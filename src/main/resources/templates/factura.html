@@ -68,7 +68,7 @@
                     <div class="flex items-start justify-between mb-4">
                         <div class="flex items-center gap-3">
                             <div class="size-11 rounded-2xl flex items-center justify-center font-bold text-base shadow-xs"
-                                 th:classappend="${f.estado != null and f.estado.name() == 'APROBADA'} ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' : 'bg-amber-50 text-amber-700 border border-amber-200/70'">
+                                 th:classappend="${f.estado != null and f.estado.name() == 'APROBADA'} ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' : (${f.estado != null and f.estado.name() == 'ANULADA'} ? 'bg-rose-50 text-rose-700 border border-rose-200/70' : 'bg-amber-50 text-amber-700 border border-amber-200/70')">
                                 <i data-lucide="receipt" class="size-5 stroke-[2]"></i>
                             </div>
                             <div>
@@ -91,6 +91,11 @@
                               class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                             <span class="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                             Pendiente
+                        </span>
+                        <span th:if="${f.estado != null and f.estado.name() == 'ANULADA'}"
+                              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span class="size-1.5 rounded-full bg-rose-500"></span>
+                            Anulada
                         </span>
                     </div>
 

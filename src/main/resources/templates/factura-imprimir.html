@@ -56,8 +56,8 @@
             <div class="doc-title-row">
                 <strong class="doc-title" th:text="${titulo}">Comprobante de Consumo / POS</strong>
                 <span class="status-badge"
-                      th:classappend="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'status-paid' : 'status-pending'"
-                      th:text="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'PAGADA' : 'PRE-CUENTA'">PAGADA</span>
+                      th:classappend="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'status-paid' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'status-void' : 'status-pending')"
+                      th:text="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'PAGADA' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'ANULADA' : 'PRE-CUENTA')">PAGADA</span>
             </div>
             <div class="meta-grid">
                 <div><span>Número:</span> <strong th:text="${factura.folioVisible}">POS-0001</strong></div>
@@ -136,6 +136,13 @@
                 <span>Cambio / Vuelto</span>
                 <span th:text="${sym} + ${#numbers.formatDecimal(factura.cambio, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
             </div>
+        </section>
+
+        <section class="customer-block" th:if="${factura.estado != null and factura.estado.name() == 'ANULADA'}" style="border-color: #991b1b;">
+            <div><strong>DOCUMENTO ANULADO</strong></div>
+            <div th:if="${factura.motivoAnulacion != null}"><strong>Motivo:</strong> <span th:text="${factura.motivoAnulacion}"></span></div>
+            <div th:if="${factura.anuladoPor != null}"><strong>Anulado por:</strong> <span th:text="${factura.anuladoPor}"></span></div>
+            <div th:if="${factura.fechaAnulacion != null}"><strong>Fecha anulación:</strong> <span th:text="${#temporals.format(factura.fechaAnulacion, 'dd/MM/yyyy HH:mm')}"></span></div>
         </section>
 
         <hr class="divider">

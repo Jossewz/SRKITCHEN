@@ -710,6 +710,56 @@ public class PedidoController {
         }
     }
 
+    @PostMapping("/anular/{id}")
+    public String anularPedido(
+            @PathVariable("id") String id,
+            @RequestParam("motivo") String motivo,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Long restaurantId = TenantContext.getCurrentRestaurantId();
+            if (restaurantId == null) {
+                redirectAttributes.addFlashAttribute("error", "No se pudo identificar el restaurante activo.");
+                return "redirect:/pedidos";
+            }
+            if (motivo == null || motivo.trim().isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "Debes indicar un motivo para anular la comanda.");
+                return "redirect:/pedidos/detalle/" + id;
+            }
+            Pedido pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
+                    .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
+            if (pedido.isPagado()) {
+                redirectAttributes.addFlashAttribute("error", "No se puede anular una comanda ya pagada.");
+                return "redirect:/pedidos/detalle/" + id;
+            }
+
+            com.example.rskitchen5.Security.UserPrincipal up = TenantContext.getCurrentUser();
+            pedido.setEstadoPedido(com.example.rskitchen5.DTO.EstadoPedidoDTO.ANULADO);
+            pedido.setMotivoAnulacion(motivo.trim());
+            pedido.setAnuladoPor(up != null ? up.getUsername() : "sistema");
+            pedido.setFechaAnulacion(LocalDateTime.now());
+            pedidoRep.save(pedido);
+
+            if (pedido.getMesaId() != null) {
+                mesaRep.findByIdAndRestaurantId(pedido.getMesaId(), restaurantId).ifPresent(mesa -> {
+                    if (mesa.getPedidosId() != null) {
+                        mesa.getPedidosId().remove(pedido.getId());
+                        if (mesa.getPedidosId().isEmpty()) {
+                            mesa.setOcupado(false);
+                            mesa.setMeseroId(null);
+                        }
+                        mesaRep.save(mesa);
+                    }
+                });
+            }
+
+            redirectAttributes.addFlashAttribute("exito", "Comanda #" + pedido.getId() + " anulada con trazabilidad.");
+            return "redirect:/pedidos";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error al anular la comanda: " + e.getMessage());
+            return "redirect:/pedidos";
+        }
+    }
+
     @GetMapping("/eliminar/{id}")
     public String eliminarPedido(@PathVariable("id") String id, RedirectAttributes redirectAttributes) {
         try {

@@ -186,11 +186,19 @@ public class MesaController {
             Optional<Pedido> optionalPedido = pedidoRep.findByIdAndRestaurantId(pedidoId, restaurantId);
             if (optionalPedido.isPresent()) {
                 Pedido pedido = optionalPedido.get();
+                if (pedido.getEstadoPedido() == com.example.rskitchen5.DTO.EstadoPedidoDTO.ANULADO) {
+                    continue;
+                }
                 if (pedido.getItems() != null) {
                     allItems.addAll(pedido.getItems());
                 }
                 totalMesa += pedido.getTotal();
             }
+        }
+
+        if (allItems.isEmpty()) {
+            redirect.addFlashAttribute("mensajeError", "La mesa no tiene pedidos activos para facturar");
+            return "redirect:/mesa";
         }
 
         Factura factura = new Factura();

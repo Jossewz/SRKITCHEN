@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/base :: html(~{::content}, 'caja', 'Cierre y Arqueo de Caja')}">
+
+<head>
+    <title>Cierre de Caja – SR Kitchen</title>
+</head>
+
+<body>
+
+<th:block th:fragment="content">
+    <script th:inline="javascript">
+        window.rskCajaInit = function() {
+            const esperado = Number(/*[[${efectivoEsperadoActual != null ? efectivoEsperadoActual : 0}]]*/ 0);
+            const simbolo = /*[[${restaurant != null ? restaurant.simboloMoneda : '$'}]]*/ '$';
+            return {
+                esperado,
+                simbolo,
+                contado: esperado,
+                get diferencia() {
+                    return Math.round(((Number(this.contado) || 0) - this.esperado) * 100) / 100;
+                },
+                fmt(n) {
+                    return this.simbolo + (Number(n) || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+            };
+        };
+    </script>
+
+    <div class="space-y-6" x-data="rskCajaInit()"
+         th:with="sym=${restaurant != null ? restaurant.simboloMoneda : '$'}">
+
+        <!-- Cabecera -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+            <div>
+                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight flex items-center gap-2">
+                    <i data-lucide="calculator" class="size-6 text-[#0c6780]"></i>
+                    <span>Cierre y Arqueo de Caja</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500">Apertura de turno, resumen por método de pago, control de efectivo e historial de cierres</p>
+            </div>
+            <span th:if="${cajaAbierta != null}"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Turno abierto
+            </span>
+            <span th:if="${cajaAbierta == null}"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                Caja cerrada
+            </span>
+        </div>
+
+        <!-- CASO 1: CAJA CERRADA -> FORMULARIO APERTURA -->
+        <div th:if="${cajaAbierta == null}" class="bg-white rounded-2xl border border-slate-200 p-8 shadow-xs max-w-xl">
+            <h2 class="text-lg font-bold font-jakarta text-slate-800 mb-1">Abrir Turno de Caja</h2>
+            <p class="text-xs text-slate-500 mb-5">Ingresa el efectivo base inicial en caja para empezar a registrar ventas del turno.</p>
+            <form th:action="@{/caja/abrir}" method="post" class="space-y-4">
+                <div>
+                    <label for="montoInicial" class="block text-xs font-bold text-slate-700 mb-1.5">Base Inicial en Efectivo</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400" th:text="${sym}">$</span>
+                        <input id="montoInicial" name="montoInicial" type="number" step="0.01" min="0" value="0" required
+                               class="w-full pl-8 pr-4 py-2.5 text-base font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                    </div>
+                </div>
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0c6780] hover:bg-[#095166] text-white text-sm font-bold shadow-md transition-all cursor-pointer"
+                        style="background-color: #0c6780; color: #ffffff;">
+                    <i data-lucide="unlock" class="size-4"></i>
+                    <span>Abrir Turno de Caja</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- CASO 2: CAJA ABIERTA -> RESUMEN EN VIVO + FORMULARIO CIERRE -->
+        <div th:if="${cajaAbierta != null}" class="space-y-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase text-slate-400">Base Inicial</span>
+                    <div class="text-xl font-black text-slate-800 mt-1 font-mono"
+                         th:text="${sym} + ${#numbers.formatDecimal(cajaAbierta.montoInicial, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase text-emerald-600">Ventas Efectivo</span>
+                    <div class="text-xl font-black text-emerald-700 mt-1 font-mono"
+                         th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalEfectivo(), 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-sky-200 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase text-sky-600">Débito + Crédito</span>
+                    <div class="text-xl font-black text-sky-700 mt-1 font-mono"
+                         th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalDebito().add(resumenActual.totalCredito()), 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+                <div class="bg-[#0c6780] text-white p-4 rounded-2xl shadow-sm" style="background-color: #0c6780;">
+                    <span class="text-[11px] font-bold uppercase text-sky-200">Efectivo Esperado</span>
+                    <div class="text-xl font-black mt-1 font-mono"
+                         th:text="${sym} + ${#numbers.formatDecimal(efectivoEsperadoActual, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Desglose del Turno -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-2.5 text-xs">
+                    <h3 class="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">Resumen del Turno Actual</h3>
+                    <div class="flex justify-between"><span class="text-slate-500">Apertura:</span><strong th:text="${#temporals.format(cajaAbierta.fechaApertura, 'dd/MM/yyyy HH:mm')}">--</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Abrió:</span><strong th:text="${cajaAbierta.usuarioApertura}">--</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Ventas Totales:</span><strong class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalVentas(), 1, 'COMMA', 2, 'POINT')}">$0.00</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Débito:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalDebito(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Crédito:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalCredito(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Otros medios:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalOtros(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Impuestos:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalImpuestos(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Propinas:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalPropinas(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Descuentos:</span><span class="font-mono" th:text="${sym} + ${#numbers.formatDecimal(resumenActual.totalDescuentos(), 1, 'COMMA', 2, 'POINT')}">$0.00</span></div>
+                    <div class="flex justify-between pt-2 border-t border-slate-100"><span class="text-slate-500">Facturas pagadas:</span><strong class="text-emerald-700" th:text="${resumenActual.cantidadFacturas()}">0</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Facturas anuladas:</span><strong class="text-rose-600" th:text="${resumenActual.cantidadAnuladas()}">0</strong></div>
+                </div>
+
+                <!-- Formulario de Arqueo y Cierre -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+                    <h3 class="text-base font-bold text-slate-800 pb-3 border-b border-slate-100 mb-4">Cerrar y Arquear Turno</h3>
+                    <form th:action="@{/caja/cerrar}" method="post" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="efectivoContado" class="block text-xs font-bold text-slate-700 mb-1.5">Efectivo Contado Físico</label>
+                                <input id="efectivoContado" name="efectivoContado" type="number" step="0.01" min="0" x-model="contado" required
+                                       class="w-full px-3.5 py-2.5 text-base font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]">
+                            </div>
+                            <div class="p-3 rounded-xl border flex flex-col justify-center"
+                                 :class="diferencia === 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (diferencia > 0 ? 'bg-sky-50 border-sky-200 text-sky-800' : 'bg-rose-50 border-rose-200 text-rose-800')">
+                                <span class="text-[11px] font-bold uppercase tracking-wider">Diferencia (Sobrante / Faltante)</span>
+                                <span class="text-xl font-black font-mono" x-text="(diferencia > 0 ? '+' : '') + fmt(diferencia)">$0.00</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="observaciones" class="block text-xs font-bold text-slate-700 mb-1.5">Observaciones (opcional)</label>
+                            <textarea id="observaciones" name="observaciones" rows="2" placeholder="Notas del cierre de turno..."
+                                      class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780]"></textarea>
+                        </div>
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md transition-all cursor-pointer">
+                            <i data-lucide="lock" class="size-4"></i>
+                            <span>Confirmar Cierre de Caja</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORIAL DE CIERRES -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-100">
+                <h2 class="text-base font-bold font-jakarta text-slate-800">Historial de Cierres</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-4">Cierre</th>
+                            <th class="py-3 px-3">Responsable</th>
+                            <th class="py-3 px-3 text-right">Ventas</th>
+                            <th class="py-3 px-3 text-right">Esperado</th>
+                            <th class="py-3 px-3 text-right">Contado</th>
+                            <th class="py-3 px-3 text-right">Diferencia</th>
+                            <th class="py-3 px-4 text-center">Facturas</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr th:if="${historial.isEmpty()}">
+                            <td colspan="7" class="py-8 text-center text-slate-400">Aún no hay cierres registrados.</td>
+                        </tr>
+                        <tr th:each="c : ${historial}" class="hover:bg-slate-50/70">
+                            <td class="py-3 px-4 font-medium text-slate-700"
+                                th:text="${c.fechaCierre != null ? #temporals.format(c.fechaCierre, 'dd/MM/yyyy HH:mm') : '--'}">--</td>
+                            <td class="py-3 px-3 text-slate-600" th:text="${c.usuarioCierre}">--</td>
+                            <td class="py-3 px-3 text-right font-mono font-semibold"
+                                th:text="${sym} + ${#numbers.formatDecimal(c.totalVentas, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            <td class="py-3 px-3 text-right font-mono"
+                                th:text="${sym} + ${#numbers.formatDecimal(c.efectivoEsperado, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            <td class="py-3 px-3 text-right font-mono"
+                                th:text="${c.efectivoContado != null ? sym + #numbers.formatDecimal(c.efectivoContado, 1, 'COMMA', 2, 'POINT') : '--'}">$0.00</td>
+                            <td class="py-3 px-3 text-right font-mono font-bold"
+                                th:classappend="${c.diferencia != null and c.diferencia.signum() == 0} ? 'text-emerald-700' : (${c.diferencia != null and c.diferencia.signum() > 0} ? 'text-sky-700' : 'text-rose-600')"
+                                th:text="${c.diferencia != null ? sym + #numbers.formatDecimal(c.diferencia, 1, 'COMMA', 2, 'POINT') : '--'}">$0.00</td>
+                            <td class="py-3 px-4 text-center" th:text="${c.cantidadFacturas + ' (' + c.cantidadAnuladas + ' anul.)'}">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>

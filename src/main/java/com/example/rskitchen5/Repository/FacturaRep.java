@@ -4,6 +4,8 @@ import com.example.rskitchen5.Model.Factura;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -14,6 +16,8 @@ public interface FacturaRep extends JpaRepository<Factura, Long> {
     org.springframework.data.domain.Page<Factura> findByRestaurantId(Long restaurantId, org.springframework.data.domain.Pageable pageable);
 
     Optional<Factura> findByIdAndRestaurantId(Long id, Long restaurantId);
+
+    List<Factura> findByRestaurantIdAndFechaBetween(Long restaurantId, LocalDateTime desde, LocalDateTime hasta);
 
     default Optional<Factura> findByIdAndRestaurantId(String id, Long restaurantId) {
         if (id == null || id.trim().isEmpty() || restaurantId == null) return Optional.empty();

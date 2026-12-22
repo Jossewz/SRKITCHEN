@@ -1,12 +1,19 @@
 package com.example.rskitchen5.Model;
 
+import com.example.rskitchen5.DTO.EstadoPedidoDTO;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "pedidos", indexes = @Index(name = "idx_pedidos_restaurant", columnList = "restaurant_id"))
+@Table(
+    name = "pedidos",
+    indexes = {
+        @Index(name = "idx_pedidos_restaurant", columnList = "restaurant_id"),
+        @Index(name = "idx_pedidos_restaurant_estado", columnList = "restaurant_id, estado_pedido")
+    }
+)
 public class Pedido {
 
     @Id
@@ -27,6 +34,19 @@ public class Pedido {
     private boolean pagado;
     @Column(name = "restaurant_id")
     private Long restaurantId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_pedido", length = 30, nullable = false)
+    private EstadoPedidoDTO estadoPedido = EstadoPedidoDTO.PENDIENTE;
+
+    @Column(name = "motivo_anulacion", length = 300)
+    private String motivoAnulacion;
+
+    @Column(name = "anulado_por", length = 150)
+    private String anuladoPor;
+
+    @Column(name = "fecha_anulacion")
+    private LocalDateTime fechaAnulacion;
 
     public Pedido() {
         this.fecha = LocalDateTime.now();
@@ -140,5 +160,37 @@ public class Pedido {
 
     public void setRestaurantId(Long restaurantId) {
         this.restaurantId = restaurantId;
+    }
+
+    public EstadoPedidoDTO getEstadoPedido() {
+        return estadoPedido != null ? estadoPedido : EstadoPedidoDTO.PENDIENTE;
+    }
+
+    public void setEstadoPedido(EstadoPedidoDTO estadoPedido) {
+        this.estadoPedido = estadoPedido != null ? estadoPedido : EstadoPedidoDTO.PENDIENTE;
+    }
+
+    public String getMotivoAnulacion() {
+        return motivoAnulacion;
+    }
+
+    public void setMotivoAnulacion(String motivoAnulacion) {
+        this.motivoAnulacion = motivoAnulacion;
+    }
+
+    public String getAnuladoPor() {
+        return anuladoPor;
+    }
+
+    public void setAnuladoPor(String anuladoPor) {
+        this.anuladoPor = anuladoPor;
+    }
+
+    public LocalDateTime getFechaAnulacion() {
+        return fechaAnulacion;
+    }
+
+    public void setFechaAnulacion(LocalDateTime fechaAnulacion) {
+        this.fechaAnulacion = fechaAnulacion;
     }
 }

@@ -1,5 +1,6 @@
 package com.example.rskitchen5.Repository;
 
+import com.example.rskitchen5.DTO.EstadoPedidoDTO;
 import com.example.rskitchen5.Model.Pedido;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -21,6 +22,8 @@ public interface PedidoRep extends JpaRepository<Pedido, Long> {
     List<Pedido> findByRestaurantIdAndMesaId(Long restaurantId, String mesaId);
 
     List<Pedido> findByRestaurantIdOrderByFechaDesc(Long restaurantId);
+
+    List<Pedido> findByRestaurantIdAndEstadoPedidoInOrderByFechaAsc(Long restaurantId, List<EstadoPedidoDTO> estados);
 
     Optional<Pedido> findByIdAndRestaurantId(Long id, Long restaurantId);
 

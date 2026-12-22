@@ -150,4 +150,39 @@ class SecurityAuthorizationTest {
         mockMvc.perform(get("/configuracion"))
                 .andExpect(status().is3xxRedirection());
     }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO puede acceder a /cocina (KDS)")
+    void testMeseroCanAccessCocina() throws Exception {
+        mockMvc.perform(get("/cocina"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("cocina"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
+    @DisplayName("Usuario con ROLE_ADMIN puede acceder a /cocina (KDS)")
+    void testAdminCanAccessCocina() throws Exception {
+        mockMvc.perform(get("/cocina"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("cocina"));
+    }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO NO puede acceder a /caja (recibe 403 Forbidden)")
+    void testMeseroForbiddenFromCaja() throws Exception {
+        mockMvc.perform(get("/caja"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
+    @DisplayName("Usuario con ROLE_ADMIN puede acceder a /caja")
+    void testAdminCanAccessCaja() throws Exception {
+        mockMvc.perform(get("/caja"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("caja"));
+    }
 }
