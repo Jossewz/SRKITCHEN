@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${(statusCode ?: 500) + ' – SR Kitchen'}">Error – SR Kitchen</title>
+    <link rel="stylesheet" th:href="@{/css/globals.css}">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
+    <div class="max-w-md w-full bg-white border border-slate-200 rounded-xl shadow-sm p-8 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 text-rose-700 font-extrabold text-2xl mb-4"
+             th:text="${statusCode ?: (status ?: 500)}">404</div>
+        <h1 class="text-xl font-bold text-slate-900 mb-2"
+            th:text="${errorTitle ?: 'Ha ocurrido un problema'}">Recurso no encontrado</h1>
+        <p class="text-sm text-slate-600 mb-6"
+           th:text="${errorMessage ?: 'No pudimos completar tu solicitud. Verifica el enlace o vuelve al inicio.'}">
+            No pudimos completar tu solicitud.
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <a th:href="@{/home}"
+               class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-sm font-semibold transition-colors"
+               style="background-color: #0c6780; color: #ffffff;">
+                Volver al inicio
+            </a>
+            <a th:href="@{/login}"
+               class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+                Iniciar sesión
+            </a>
+        </div>
+    </div>
+</body>
+</html>

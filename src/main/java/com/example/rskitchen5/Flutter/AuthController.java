@@ -2,7 +2,10 @@ package com.example.rskitchen5.Flutter;
 
 import com.example.rskitchen5.DTO.AuthResponse;
 import com.example.rskitchen5.Security.JwtService;
+import com.example.rskitchen5.Security.LoginRateLimiter;
 import com.example.rskitchen5.Security.UserPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,9 @@ public class AuthController {
     @Autowired
     private JwtService jwtService;
 
+    @Autowired
+    private LoginRateLimiter loginRateLimiter;
+
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
 
@@ -44,12 +50,19 @@ public class AuthController {
     private long jwtExpirationMs;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String key = buildRateLimitKey(httpRequest, request.getMail());
+        if (loginRateLimiter.isBlocked(key)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("error", "Demasiados intentos fallidos. Intenta de nuevo en unos minutos."));
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getMail(), request.getPassword())
+                    new UsernamePasswordAuthenticationToken(request.getMail().trim(), request.getPassword())
             );
 
+            loginRateLimiter.reset(key);
             UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
 
             String token = jwtService.generateToken(
@@ -79,6 +92,7 @@ public class AuthController {
                     .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
                     .body(response);
         } catch (BadCredentialsException e) {
+            loginRateLimiter.recordFailure(key);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Credenciales inválidas"));
         } catch (DisabledException e) {
@@ -104,5 +118,14 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, clearCookie.toString())
                 .body(Map.of("mensaje", "Sesión cerrada correctamente"));
+    }
+
+    private String buildRateLimitKey(HttpServletRequest request, String mail) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String ip = (forwarded != null && !forwarded.isBlank())
+                ? forwarded.split(",")[0].trim()
+                : request.getRemoteAddr();
+        String email = mail != null ? mail.trim().toLowerCase() : "";
+        return ip + "|" + email;
     }
 }
