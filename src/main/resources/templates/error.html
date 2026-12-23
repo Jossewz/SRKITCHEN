@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${(statusCode ?: 500) + ' – SR Kitchen'}">Error – SR Kitchen</title>
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
+    <link rel="shortcut icon" th:href="@{/favicon.ico}">
     <link rel="stylesheet" th:href="@{/css/globals.css}">
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">

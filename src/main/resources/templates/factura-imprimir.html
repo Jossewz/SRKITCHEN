@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${(factura.folioVisible ?: 'Comprobante') + ' – ' + (factura.restauranteNombre ?: (restaurant != null ? restaurant.nombre : 'SR Kitchen'))}">Imprimir Factura</title>
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
+    <link rel="shortcut icon" th:href="@{/favicon.ico}">
     <link rel="stylesheet" th:href="@{/css/facturaimp.css}">
     <style id="dynamic-page-style">@page { size: auto; margin: 0; }</style>
 </head>
