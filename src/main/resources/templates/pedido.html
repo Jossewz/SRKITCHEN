@@ -155,7 +155,7 @@
 
         <!-- 5. MODAL ANULAR COMANDA -->
         <div x-show="showAnularModal" x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showAnularModal = false">
 
             <div @click.outside="showAnularModal = false" x-show="showAnularModal" x-transition

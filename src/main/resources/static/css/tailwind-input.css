@@ -112,3 +112,9 @@ input, textarea, select {
     white-space: nowrap;
   }
 }
+
+/* Evita que space-y-* del contenedor padre desplace backdrops fixed inset-0 */
+.fixed.inset-0 {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}

@@ -309,7 +309,7 @@
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showCreateModal" 
              x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showCreateModal = false">
             
             <div @click.outside="showCreateModal = false"
@@ -400,7 +400,7 @@
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showEditModal" 
              x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showEditModal = false">
             
             <div @click.outside="showEditModal = false"
@@ -493,7 +493,7 @@
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showPlanModal"
              x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showPlanModal = false">
 
             <div @click.outside="showPlanModal = false"

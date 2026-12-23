@@ -365,7 +365,7 @@
         <div x-show="showComandaModal"
              x-cloak
              id="comandaModalOverlay"
-             class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showComandaModal = false">
 
             <div @click.outside="showComandaModal = false"
@@ -533,7 +533,7 @@
              5. MODAL: REASIGNAR MESERO CON MOTIVO (SOLO ADMIN)
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showReasignarModal" x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showReasignarModal = false">
 
             <div @click.outside="showReasignarModal = false" x-show="showReasignarModal" x-transition
@@ -579,7 +579,7 @@
              6. MODAL: CANCELAR MESA / COMANDAS (OPCIÓN A)
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showCancelarModal" x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showCancelarModal = false">
 
             <div @click.outside="showCancelarModal = false" x-show="showCancelarModal" x-transition
@@ -616,7 +616,7 @@
              7. MODAL: NUEVA MESA
              ══════════════════════════════════════════════════════════ -->
         <div x-show="showCreateModal" x-cloak
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             class="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
              @keydown.escape.window="showCreateModal = false">
 
             <div @click.outside="showCreateModal = false" x-show="showCreateModal" x-transition
