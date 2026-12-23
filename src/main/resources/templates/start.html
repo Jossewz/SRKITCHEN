@@ -33,7 +33,7 @@
 
             <!-- Botones de Acción Rápida -->
             <div class="flex flex-wrap items-center gap-2.5">
-                <a href="/pedidos"
+                <a href="/mesa"
                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white text-[#0c6780] hover:bg-sky-50 font-bold text-xs sm:text-sm shadow transition-all cursor-pointer">
                     <i data-lucide="plus-circle" class="w-4 h-4 text-[#0c6780]"></i>
                     <span>Nueva Comanda</span>
@@ -187,14 +187,14 @@
 
                             <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between">
                                 <a th:if="${!mesa.ocupado}"
-                                   th:href="@{/pedidos(mesaId=${mesa.id})}"
+                                   href="/mesa"
                                    class="w-full text-center py-1.5 px-2 rounded-md bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold transition-colors">
-                                    Asignar Comanda
+                                    Tomar Comanda
                                 </a>
                                 <a th:if="${mesa.ocupado}"
-                                   th:href="@{/pedidos}"
+                                   href="/mesa"
                                    class="w-full text-center py-1.5 px-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors">
-                                    Ver Pedidos
+                                    Gestionar Mesa
                                 </a>
                             </div>
 
@@ -251,9 +251,9 @@
                             <div class="text-right space-y-1">
                                 <div class="text-sm font-bold text-slate-900 font-jakarta"
                                      th:text="${'$' + #numbers.formatDecimal(pedido.total, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
-                                <a th:href="@{/pago/{id}(id=${pedido.id})}"
+                                <a href="/mesa"
                                    class="inline-block px-2.5 py-1 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-colors">
-                                    Cobrar
+                                    Ver Mesa
                                 </a>
                             </div>
 
@@ -263,8 +263,8 @@
 
                 <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
                     <span class="text-slate-500">Flujo ágil de cocina</span>
-                    <a href="/pedidos" class="text-[#0c6780] font-bold hover:underline flex items-center gap-1">
-                        Registrar nuevo pedido <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <a href="/mesa" class="text-[#0c6780] font-bold hover:underline flex items-center gap-1">
+                        Ir a Salón y Mesas <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </a>
                 </div>
             </div>

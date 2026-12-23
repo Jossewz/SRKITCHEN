@@ -223,6 +223,7 @@ public class MesaController {
         }
 
         List<ItemPedido> allItems = new ArrayList<>();
+        List<Pedido> pedidosFacturados = new ArrayList<>();
         double totalMesa = 0.0;
         String mainPedidoId = mesa.getPedidosId().get(0);
 
@@ -236,6 +237,7 @@ public class MesaController {
                 if (pedido.getItems() != null) {
                     allItems.addAll(pedido.getItems());
                 }
+                pedidosFacturados.add(pedido);
                 totalMesa += pedido.getTotal();
             }
         }
@@ -263,6 +265,11 @@ public class MesaController {
         facturacionFiscalService.emitirFacturaParaRestaurante(factura, restaurant, allItems);
 
         facturaRep.save(factura);
+
+        for (Pedido pedido : pedidosFacturados) {
+            pedido.setEstadoPedido(EstadoPedidoDTO.ENTREGADO);
+            pedidoRep.save(pedido);
+        }
 
         mesa.setOcupado(false);
         mesa.setMeseroId(null);

@@ -35,6 +35,7 @@ class OperacionComandaYAuditoriaTest {
     @Autowired private MesaRep mesaRep;
     @Autowired private PlatilloRep platilloRep;
     @Autowired private PedidoRep pedidoRep;
+    @Autowired private FacturaRep facturaRep;
     @Autowired private AuditLogRep auditLogRep;
 
     private Restaurant rest;
@@ -48,6 +49,7 @@ class OperacionComandaYAuditoriaTest {
     @BeforeEach
     void setUp() {
         auditLogRep.deleteAll();
+        facturaRep.deleteAll();
         pedidoRep.deleteAll();
         mesaRep.deleteAll();
         platilloRep.deleteAll();
@@ -206,5 +208,33 @@ class OperacionComandaYAuditoriaTest {
 
         List<AuditLog> logs = auditLogRep.findByRestaurantIdOrderByFechaDesc(rest.getId());
         assertTrue(logs.stream().anyMatch(l -> "CANCELAR_MESA".equals(l.getAccion())));
+    }
+
+    @Test
+    @DisplayName("Al generar factura de una mesa, sus pedidos activos pasan a ENTREGADO y no quedan en PENDIENTE")
+    void testGenerarFacturaMarcaPedidosComoEntregados() throws Exception {
+        mockMvc.perform(post("/mesa/" + mesa.getId() + "/comanda")
+                        .with(user(meseroPrincipal))
+                        .with(csrf())
+                        .param("platilloIds", String.valueOf(platillo.getIdLong()))
+                        .param("cantidades", "2"))
+                .andExpect(status().is3xxRedirection());
+
+        Mesa ocupada = mesaRep.findById(mesa.getId()).orElseThrow();
+        String pedidoId = ocupada.getPedidosId().get(0);
+
+        mockMvc.perform(post("/mesa/" + mesa.getId() + "/generar-factura")
+                        .with(user(adminPrincipal))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/mesa"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+
+        Mesa liberada = mesaRep.findById(mesa.getId()).orElseThrow();
+        assertFalse(liberada.isOcupado());
+        assertTrue(liberada.getPedidosId().isEmpty());
+
+        Pedido facturado = pedidoRep.findById(pedidoId).orElseThrow();
+        assertEquals(EstadoPedidoDTO.ENTREGADO, facturado.getEstadoPedido());
     }
 }

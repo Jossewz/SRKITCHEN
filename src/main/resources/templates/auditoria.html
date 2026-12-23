@@ -11,12 +11,42 @@
 <body>
 <th:block th:fragment="content">
 
-    <div class="space-y-6">
+    <script>
+        window.rskAuditPopover = function() {
+            return {
+                active: null,
+                popoverStyle: {},
+                toggle(event, ds) {
+                    if (this.active && this.active.id === ds.id) {
+                        this.active = null;
+                        return;
+                    }
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const rightOffset = Math.max(16, window.innerWidth - rect.right);
+                    const topOffset = Math.min(window.innerHeight - 180, rect.bottom + 8);
+                    this.popoverStyle = {
+                        top: topOffset + 'px',
+                        right: rightOffset + 'px'
+                    };
+                    this.active = {
+                        id: ds.id,
+                        entidad: ds.entidad || '-',
+                        accion: ds.accion || '',
+                        antes: ds.antes || '-',
+                        despues: ds.despues || '-',
+                        motivo: ds.motivo || ''
+                    };
+                }
+            };
+        };
+    </script>
+
+    <div class="space-y-5" x-data="rskAuditPopover()" @keydown.escape.window="active = null">
 
         <!-- 1. CABECERA -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
             <div>
-                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight">Historial de Auditoría (Logs)</h1>
+                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight">Historial de Auditoría</h1>
                 <p class="text-xs sm:text-sm text-slate-500">Trazabilidad completa de reasignaciones de mesero, cancelaciones de mesa y anulaciones de comandas o facturas</p>
             </div>
         </div>
@@ -24,17 +54,17 @@
         <!-- 2. BUSCADOR Y FILTROS POR URL -->
         <th:block th:replace="~{fragments/data-table :: toolbar('/auditoria', ${q}, 'Buscar por usuario, entidad, motivo o valor...', ${estado}, ${estadoOptions}, ${size}, ${pageObj != null ? pageObj.totalElements : (logs != null ? logs.size() : 0)})}"></th:block>
 
-        <!-- 3. TABLA DE AUDITORÍA (COMPONENTE REUTILIZABLE) -->
+        <!-- 3. TABLA DE AUDITORÍA (ESTILO SEGI) -->
         <th:block th:replace="~{fragments/data-table :: tableCard(~{::theadAudit}, ~{::tbodyAudit})}"></th:block>
 
         <th:block th:if="false">
             <th:block th:fragment="theadAudit">
-                <th class="py-3.5 px-5">Fecha / Hora</th>
-                <th class="py-3.5 px-4">Usuario / Rol</th>
-                <th class="py-3.5 px-4">Acción</th>
-                <th class="py-3.5 px-4">Entidad</th>
-                <th class="py-3.5 px-4">Cambio (Antes &rarr; Después)</th>
-                <th class="py-3.5 px-5">Motivo / Justificación</th>
+                <th class="align-middle py-3.5 px-5">Usuario</th>
+                <th class="align-middle py-3.5 px-4 text-center">Acción</th>
+                <th class="align-middle py-3.5 px-4">Entidad</th>
+                <th class="align-middle py-3.5 px-4">Motivo / Descripción</th>
+                <th class="align-middle py-3.5 px-4">Fecha</th>
+                <th class="align-middle py-3.5 px-5 text-right">Detalles</th>
             </th:block>
             <th:block th:fragment="tbodyAudit">
                 <tr th:if="${logs == null or logs.isEmpty()}">
@@ -46,53 +76,124 @@
                     </td>
                 </tr>
 
-                <tr th:each="log : ${logs}" class="hover:bg-slate-50/60 transition-colors">
-                    <td class="py-3.5 px-5 font-mono text-[11px] text-slate-600 whitespace-nowrap"
-                        th:text="${log.fecha != null ? #temporals.format(log.fecha, 'dd/MM/yyyy HH:mm:ss') : '--'}">--</td>
-
-                    <td class="py-3.5 px-4">
-                        <div class="font-bold text-slate-800 text-xs" th:text="${log.usuarioNombre ?: log.usuarioEmail}">Usuario</div>
-                        <div class="text-[10px] text-slate-400" th:text="${log.usuarioEmail + ' • ' + (log.usuarioRol ?: '')}">email</div>
+                <tr th:each="log : ${logs}" class="hover:bg-slate-50/70 transition-colors">
+                    <!-- Usuario -->
+                    <td class="py-3.5 px-5 whitespace-nowrap">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-[#0c6780] text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+                                 th:text="${#strings.toUpperCase(#strings.substring((log.usuarioNombre ?: log.usuarioEmail ?: 'S'), 0, 1))}">U</div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 text-xs truncate"
+                                     th:text="${log.usuarioNombre ?: log.usuarioEmail}">Usuario</div>
+                                <div class="text-[11px] text-slate-400 truncate"
+                                     th:text="${log.usuarioEmail + (log.usuarioRol != null ? ' • ' + log.usuarioRol : '')}">email</div>
+                            </div>
+                        </div>
                     </td>
 
-                    <td class="py-3.5 px-4">
+                    <!-- Acción (rectangular, centrada, una sola línea) -->
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
                         <span th:if="${log.accion == 'REASIGNAR_MESERO'}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#0c6780] border border-sky-200">
+                              class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-50 text-[#0c6780] border border-sky-200">
                             Reasignar Mesero
                         </span>
                         <span th:if="${log.accion == 'ANULAR_PEDIDO'}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                             Anular Comanda
                         </span>
                         <span th:if="${log.accion == 'CANCELAR_MESA'}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                             Cancelar Mesa
                         </span>
                         <span th:if="${log.accion == 'ANULAR_FACTURA'}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                              class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-300">
                             Anular Factura
                         </span>
                         <span th:if="${log.accion != 'REASIGNAR_MESERO' and log.accion != 'ANULAR_PEDIDO' and log.accion != 'CANCELAR_MESA' and log.accion != 'ANULAR_FACTURA'}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                              class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200"
                               th:text="${log.accion}">ACCIÓN</span>
                     </td>
 
-                    <td class="py-3.5 px-4 font-semibold text-slate-700"
-                        th:text="${log.entidadId ?: log.entidad}">Mesa 1</td>
-
-                    <td class="py-3.5 px-4 text-xs">
-                        <span class="text-slate-500" th:text="${log.valorAnterior ?: '-'}">-</span>
-                        <span class="mx-1 text-slate-400">&rarr;</span>
-                        <strong class="text-slate-900" th:text="${log.valorNuevo ?: '-'}">-</strong>
+                    <!-- Entidad -->
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-700"
+                              th:text="${log.entidadId ?: log.entidad}">Mesa 1</span>
                     </td>
 
-                    <td class="py-3.5 px-5 text-xs text-slate-700 max-w-xs" th:text="${log.motivo ?: '-'}">Motivo</td>
+                    <!-- Motivo / Descripción -->
+                    <td class="py-3.5 px-4 text-xs text-slate-700 max-w-sm leading-relaxed"
+                        th:text="${log.motivo ?: '-'}">Motivo</td>
+
+                    <!-- Fecha -->
+                    <td class="py-3.5 px-4 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                        <div th:text="${log.fecha != null ? #temporals.format(log.fecha, 'dd/MM/yyyy') : '--'}">--</div>
+                        <div class="text-slate-400" th:text="${log.fecha != null ? #temporals.format(log.fecha, 'HH:mm:ss') : ''}"></div>
+                    </td>
+
+                    <!-- Detalles (popover comparativo estilo SEGI) -->
+                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                        <button type="button"
+                                th:data-id="${log.id}"
+                                th:data-entidad="${log.entidadId ?: log.entidad}"
+                                th:data-accion="${log.accion}"
+                                th:data-antes="${log.valorAnterior ?: '-'}"
+                                th:data-despues="${log.valorNuevo ?: '-'}"
+                                th:data-motivo="${log.motivo ?: ''}"
+                                @click="toggle($event, $el.dataset)"
+                                class="inline-flex items-center gap-1 text-xs font-semibold text-[#0c6780] hover:text-[#095166] cursor-pointer select-none focus:outline-none">
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"
+                               :class="active && active.id === String($el.closest('button').dataset.id) ? 'rotate-180' : ''"></i>
+                            <span>Ver Cambios</span>
+                        </button>
+                    </td>
                 </tr>
             </th:block>
         </th:block>
 
-        <!-- 4. PAGINACIÓN POR URL -->
+        <!-- 4. PAGINACIÓN POR URL (INFERIOR CON SELECTOR DE TAMAÑO) -->
         <th:block th:replace="~{fragments/data-table :: pagination(${pageObj}, '/auditoria', ${q}, ${estado}, ${size})}"></th:block>
+
+        <!-- Backdrop invisible para cerrar popover al hacer clic fuera -->
+        <div x-show="active !== null" x-cloak class="fixed inset-0 z-40" @click="active = null"></div>
+
+        <!-- Popover comparativo de cambios (estilo SEGI, fuera de la tabla) -->
+        <div x-show="active !== null"
+             x-cloak
+             x-transition:enter="transition ease-out duration-100"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-75"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="fixed z-50 rounded-xl border border-slate-200 bg-white text-left shadow-xl overflow-hidden"
+             :style="{ top: popoverStyle.top, right: popoverStyle.right, minWidth: '320px', maxWidth: '480px', width: 'max-content' }">
+            <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Detalle del cambio</span>
+                <button type="button" @click="active = null" class="text-slate-400 hover:text-slate-700 cursor-pointer text-xs leading-none">&times;</button>
+            </div>
+            <table class="w-full text-xs border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider">
+                        <th class="px-3 py-2 text-left text-slate-500">Entidad</th>
+                        <th class="px-3 py-2 text-left text-rose-700">Anterior</th>
+                        <th class="px-3 py-2 text-left text-emerald-700">Nuevo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="px-3 py-2.5 font-semibold text-slate-700 whitespace-nowrap bg-slate-50/40" x-text="active ? active.entidad : '-'">-</td>
+                        <td class="px-3 py-2.5">
+                            <span class="inline-block rounded bg-rose-50 px-2 py-0.5 font-medium text-rose-800 line-through decoration-rose-400"
+                                  x-text="active ? active.antes : '-'">-</span>
+                        </td>
+                        <td class="px-3 py-2.5">
+                            <span class="inline-block rounded bg-emerald-50 px-2 py-0.5 font-bold text-emerald-800"
+                                  x-text="active ? active.despues : '-'">-</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
     </div>
 </th:block>
