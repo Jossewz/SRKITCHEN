@@ -1,7 +1,11 @@
 package com.example.rskitchen5.Repository;
 
 import com.example.rskitchen5.Model.Producto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,6 +19,21 @@ public interface ProductoRep extends JpaRepository<Producto, Long> {
     List<Producto> findByRestaurantId(Long restaurantId);
 
     List<Producto> findByRestaurantIdAndActivo(Long restaurantId, boolean activo);
+
+    @Query("""
+            SELECT p FROM Producto p
+            WHERE p.restaurantId = :restaurantId
+              AND (:q = '' OR LOWER(p.name) LIKE CONCAT('%', :q, '%')
+                   OR LOWER(COALESCE(p.uMedida, '')) LIKE CONCAT('%', :q, '%')
+                   OR LOWER(COALESCE(p.cant, '')) LIKE CONCAT('%', :q, '%'))
+              AND (:estado = '' OR (:estado = 'ACTIVO' AND p.activo = true)
+                   OR (:estado = 'INACTIVO' AND p.activo = false)
+                   OR (:estado = 'BAJO_STOCK' AND p.stock <= 5))
+            """)
+    Page<Producto> searchByRestaurantId(@Param("restaurantId") Long restaurantId,
+                                        @Param("q") String q,
+                                        @Param("estado") String estado,
+                                        Pageable pageable);
 
     Optional<Producto> findByIdAndRestaurantId(Long id, Long restaurantId);
 

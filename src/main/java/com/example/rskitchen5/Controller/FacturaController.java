@@ -7,6 +7,7 @@ import com.example.rskitchen5.Repository.FacturaRep;
 import com.example.rskitchen5.Repository.RestaurantRep;
 import com.example.rskitchen5.Security.TenantContext;
 import com.example.rskitchen5.Security.UserPrincipal;
+import com.example.rskitchen5.Service.AuditLogService;
 import com.example.rskitchen5.Service.FacturaService;
 import com.example.rskitchen5.Service.FacturacionElectronicaService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -40,22 +43,51 @@ public class FacturaController {
     @Autowired
     private FacturacionElectronicaService facturacionElectronicaService;
 
+    @Autowired
+    private AuditLogService auditLogService;
+
     @GetMapping({ "", "/{id}" })
     public String mostrarFacturasOFactura(
             @PathVariable(required = false) String id,
+            @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "estado", required = false, defaultValue = "") String estado,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "30") int size,
+            @RequestParam(defaultValue = "10") int size,
             Model model) {
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "fecha"));
+        int safePage = Math.max(page, 0);
+        int safeSize = (size == 10 || size == 20 || size == 50) ? size : 10;
+        String cleanQ = q != null ? q.trim().toLowerCase() : "";
+        String cleanEstado = estado != null ? estado.trim().toUpperCase() : "";
+        EstadoFacturaDTO estadoEnum = null;
+        if (!cleanEstado.isEmpty()) {
+            try {
+                estadoEnum = EstadoFacturaDTO.valueOf(cleanEstado);
+            } catch (IllegalArgumentException ignored) {
+                cleanEstado = "";
+            }
+        }
+
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "fecha"));
         Long restaurantId = TenantContext.getCurrentRestaurantId();
         Page<Factura> facturasPage = (restaurantId != null)
-                ? facturaRep.findByRestaurantId(restaurantId, pageable)
-                : Page.empty();
+                ? facturaRep.searchByRestaurantId(restaurantId, cleanQ, estadoEnum, pageable)
+                : Page.empty(pageable);
+
+        Map<String, String> estadoOptions = new LinkedHashMap<>();
+        estadoOptions.put("", "Todos los estados");
+        estadoOptions.put("PENDIENTE", "Pendientes");
+        estadoOptions.put("APROBADA", "Pagadas");
+        estadoOptions.put("ANULADA", "Anuladas");
 
         model.addAttribute("facturas", facturasPage.getContent());
-        model.addAttribute("currentPage", page);
+        model.addAttribute("pageObj", facturasPage);
+        model.addAttribute("currentPage", safePage);
         model.addAttribute("totalPages", facturasPage.getTotalPages());
+        model.addAttribute("q", q != null ? q.trim() : "");
+        model.addAttribute("estado", cleanEstado);
+        model.addAttribute("size", safeSize);
+        model.addAttribute("estadoOptions", estadoOptions);
 
         if (id != null && restaurantId != null) {
             facturaRep.findByIdAndRestaurantId(id, restaurantId)
@@ -131,6 +163,16 @@ public class FacturaController {
         factura.setAnuladoPor(up != null ? up.getUsername() : "sistema");
         factura.setFechaAnulacion(LocalDateTime.now());
         facturaRep.save(factura);
+
+        auditLogService.registrar(
+                restaurantId,
+                "ANULAR_FACTURA",
+                "FACTURA",
+                factura.getFolioVisible(),
+                "ACTIVA / " + factura.getTotal(),
+                "ANULADA",
+                motivo.trim()
+        );
 
         redirect.addFlashAttribute("mensajeExito", "Factura " + factura.getFolioVisible() + " anulada correctamente.");
         return "redirect:/factura";

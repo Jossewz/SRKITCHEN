@@ -4,13 +4,19 @@ import com.example.rskitchen5.Model.Producto;
 import com.example.rskitchen5.Repository.ProductoRep;
 import com.example.rskitchen5.Security.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -21,14 +27,40 @@ public class ProductoController {
     private ProductoRep productoRep;
 
     @GetMapping
-    public String getAllProductos(Model model) {
+    public String getAllProductos(
+            @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "estado", required = false, defaultValue = "") String estado,
+            @RequestParam(value = "page", required = false, defaultValue = "0") int page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") int size,
+            Model model) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
-        List<Producto> productos = (restaurantId != null)
+        int safePage = Math.max(page, 0);
+        int safeSize = (size == 10 || size == 20 || size == 50) ? size : 10;
+        String cleanQ = q != null ? q.trim().toLowerCase() : "";
+        String cleanEstado = estado != null ? estado.trim().toUpperCase() : "";
+
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "name"));
+        Page<Producto> productosPage = (restaurantId != null)
+                ? productoRep.searchByRestaurantId(restaurantId, cleanQ, cleanEstado, pageable)
+                : Page.empty(pageable);
+
+        List<Producto> todos = (restaurantId != null)
                 ? productoRep.findByRestaurantId(restaurantId)
                 : Collections.emptyList();
-        model.addAttribute("productos", productos);
+        long criticosCount = todos.stream().filter(p -> p.getStock() <= 5).count();
 
-        long criticosCount = productos.stream().filter(p -> p.getStock() <= 5).count();
+        Map<String, String> estadoOptions = new LinkedHashMap<>();
+        estadoOptions.put("", "Todos los estados");
+        estadoOptions.put("ACTIVO", "Activos");
+        estadoOptions.put("INACTIVO", "Desactivados");
+        estadoOptions.put("BAJO_STOCK", "Stock bajo (≤ 5)");
+
+        model.addAttribute("productos", productosPage.getContent());
+        model.addAttribute("pageObj", productosPage);
+        model.addAttribute("q", q != null ? q.trim() : "");
+        model.addAttribute("estado", cleanEstado);
+        model.addAttribute("size", safeSize);
+        model.addAttribute("estadoOptions", estadoOptions);
         model.addAttribute("criticosCount", criticosCount);
         if (!model.containsAttribute("productoForm")) {
             model.addAttribute("productoForm", new Producto());

@@ -100,6 +100,9 @@ public class Security {
                                 "/configuracion/**",
                                 "/caja",
                                 "/caja/**",
+                                "/auditoria",
+                                "/auditoria/**",
+                                "/mesa/*/reasignar-mesero",
                                 "/factura/anular/**",
                                 "/factura/emitir-electronica/**"
                         ).hasAnyAuthority("ROLE_ADMIN", "ROLE_CREATOR")

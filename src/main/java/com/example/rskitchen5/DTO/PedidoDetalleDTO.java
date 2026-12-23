@@ -10,6 +10,7 @@ public class PedidoDetalleDTO {
     private Double total;
     private Boolean pagado;
     private String nombreMesero;
+    private EstadoPedidoDTO estadoPedido;
     private List<ItemPedidoDetalleDTO> items;
 
     public LocalDateTime getFecha() {
@@ -58,5 +59,13 @@ public class PedidoDetalleDTO {
 
     public void setNombreMesero(String nombreMesero) {
         this.nombreMesero = nombreMesero;
+    }
+
+    public EstadoPedidoDTO getEstadoPedido() {
+        return estadoPedido;
+    }
+
+    public void setEstadoPedido(EstadoPedidoDTO estadoPedido) {
+        this.estadoPedido = estadoPedido;
     }
 }

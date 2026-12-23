@@ -1,9 +1,16 @@
 package com.example.rskitchen5.Controller;
 
+import com.example.rskitchen5.DTO.EstadoPedidoDTO;
 import com.example.rskitchen5.Model.*;
 import com.example.rskitchen5.Repository.*;
 import com.example.rskitchen5.Security.TenantContext;
+import com.example.rskitchen5.Security.UserPrincipal;
+import com.example.rskitchen5.Service.AuditLogService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -29,70 +36,78 @@ public class PedidoController {
     private UserRep userRep;
     @Autowired
     private FacturaRep facturaRep;
+    @Autowired
+    private AuditLogService auditLogService;
 
     @GetMapping
     public String mostrarFormularioPedido(
             @RequestParam(name = "id", required = false) String id,
             @RequestParam(name = "mesaId", required = false) String mesaIdParam,
+            @RequestParam(name = "q", required = false, defaultValue = "") String q,
+            @RequestParam(name = "estado", required = false, defaultValue = "") String estado,
+            @RequestParam(name = "page", required = false, defaultValue = "0") int page,
+            @RequestParam(name = "size", required = false, defaultValue = "10") int size,
             Model model) {
+        int safePage = Math.max(page, 0);
+        int safeSize = (size == 10 || size == 20 || size == 50) ? size : 10;
+        String cleanQ = q != null ? q.trim().toLowerCase() : "";
+        String cleanEstado = estado != null ? estado.trim().toUpperCase() : "";
+        EstadoPedidoDTO estadoEnum = null;
+        if (!cleanEstado.isEmpty()) {
+            try {
+                estadoEnum = EstadoPedidoDTO.valueOf(cleanEstado);
+            } catch (IllegalArgumentException ignored) {
+                cleanEstado = "";
+            }
+        }
+
+        Map<String, String> estadoOptions = new LinkedHashMap<>();
+        estadoOptions.put("", "Todos los estados");
+        estadoOptions.put("PENDIENTE", "Pendiente");
+        estadoOptions.put("EN_PREPARACION", "En preparación");
+        estadoOptions.put("LISTO", "Listo");
+        estadoOptions.put("ENTREGADO", "Entregado");
+        estadoOptions.put("ANULADO", "Anulado");
+
         try {
             Long restaurantId = TenantContext.getCurrentRestaurantId();
-            Pedido pedido;
-            boolean modoEdicion = false;
+            Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "fecha"));
+            Page<Pedido> pedidosPage = (restaurantId != null)
+                    ? pedidoRep.searchByRestaurantId(restaurantId, cleanQ, estadoEnum, pageable)
+                    : Page.empty(pageable);
 
-            if (id != null && !id.isEmpty()) {
-                if (restaurantId == null) {
-                    throw new IllegalArgumentException("No se pudo identificar el restaurante activo");
-                }
-                pedido = pedidoRep.findByIdAndRestaurantId(id, restaurantId)
-                        .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado"));
-                modoEdicion = true;
-            } else {
-                pedido = new Pedido();
-                if (mesaIdParam != null && !mesaIdParam.trim().isEmpty() && restaurantId != null) {
-                    mesaRep.findByIdAndRestaurantId(mesaIdParam.trim(), restaurantId).ifPresent(m -> {
-                        pedido.setMesaId(m.getId());
-                        pedido.setMesaNum(m.getNum());
-                    });
-                }
-
-                // Autocompletar con el mesero autenticado si el usuario conectado tiene rol ROLE_MESERO
-                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-                if (auth != null && auth.getPrincipal() instanceof com.example.rskitchen5.Security.UserPrincipal up) {
-                    if ("ROLE_MESERO".equalsIgnoreCase(up.getRole()) || up.getRole().toUpperCase().endsWith("MESERO")) {
-                        userRep.findByMail(up.getUsername())
-                                .filter(u -> restaurantId != null && restaurantId.equals(u.getRestaurantId()))
-                                .ifPresent(u -> {
-                                    pedido.setMeseroId(String.valueOf(u.getId()));
-                                    pedido.setMeseroName(u.getName());
-                                    model.addAttribute("meseroFijo", u);
-                                });
+            List<Pedido> pedidos = pedidosPage.getContent();
+            if (restaurantId != null) {
+                for (Pedido p : pedidos) {
+                    if ((p.getMeseroName() == null || p.getMeseroName().isBlank()) && p.getMeseroId() != null) {
+                        userRep.findByIdAndRestaurantId(p.getMeseroId(), restaurantId)
+                                .ifPresent(m -> p.setMeseroName(m.getName()));
                     }
                 }
             }
 
-            model.addAttribute("pedido", pedido);
-            model.addAttribute("modoEdicion", modoEdicion);
-            model.addAttribute("mesas", (restaurantId != null) ? mesaRep.findByRestaurantIdAndOcupadoFalse(restaurantId)
-                    : Collections.emptyList());
-            model.addAttribute("platillos",
-                    (restaurantId != null) ? platilloRep.findByRestaurantId(restaurantId) : Collections.emptyList());
+            UserPrincipal up = TenantContext.getCurrentUser();
+            boolean esAdmin = up != null && up.getRole() != null
+                    && (up.getRole().toUpperCase().endsWith("ADMIN") || up.getRole().toUpperCase().endsWith("CREATOR"));
 
-            List<User> meseros = (restaurantId != null) ? userRep.findMeserosByRestaurantId(restaurantId)
-                    : Collections.emptyList();
-            model.addAttribute("meseros", meseros);
-
-            model.addAttribute("pedidosRecientes", getPedidosConDetalles());
+            model.addAttribute("pedidosRecientes", pedidos);
+            model.addAttribute("pageObj", pedidosPage);
+            model.addAttribute("q", q != null ? q.trim() : "");
+            model.addAttribute("estado", cleanEstado);
+            model.addAttribute("size", safeSize);
+            model.addAttribute("estadoOptions", estadoOptions);
+            model.addAttribute("esAdmin", esAdmin);
             return "pedido";
 
         } catch (Exception e) {
-            model.addAttribute("error", "Error al cargar el formulario de pedidos: " + e.getMessage());
-            model.addAttribute("pedido", new Pedido());
-            model.addAttribute("modoEdicion", false);
-            model.addAttribute("mesas", Collections.emptyList());
-            model.addAttribute("platillos", Collections.emptyList());
-            model.addAttribute("meseros", Collections.emptyList());
+            model.addAttribute("error", "Error al cargar los pedidos: " + e.getMessage());
             model.addAttribute("pedidosRecientes", Collections.emptyList());
+            model.addAttribute("pageObj", Page.empty());
+            model.addAttribute("q", "");
+            model.addAttribute("estado", "");
+            model.addAttribute("size", safeSize);
+            model.addAttribute("estadoOptions", estadoOptions);
+            model.addAttribute("esAdmin", false);
             return "pedido";
         }
     }
@@ -732,8 +747,17 @@ public class PedidoController {
                 return "redirect:/pedidos/detalle/" + id;
             }
 
-            com.example.rskitchen5.Security.UserPrincipal up = TenantContext.getCurrentUser();
-            pedido.setEstadoPedido(com.example.rskitchen5.DTO.EstadoPedidoDTO.ANULADO);
+            UserPrincipal up = TenantContext.getCurrentUser();
+            boolean esAdmin = up != null && up.getRole() != null
+                    && (up.getRole().toUpperCase().endsWith("ADMIN") || up.getRole().toUpperCase().endsWith("CREATOR"));
+            if (!esAdmin && pedido.getEstadoPedido() != null && pedido.getEstadoPedido() != EstadoPedidoDTO.PENDIENTE) {
+                redirectAttributes.addFlashAttribute("error",
+                        "Solo un administrador puede anular comandas que ya están en preparación o servidas.");
+                return "redirect:/pedidos";
+            }
+
+            EstadoPedidoDTO estadoAnterior = pedido.getEstadoPedido();
+            pedido.setEstadoPedido(EstadoPedidoDTO.ANULADO);
             pedido.setMotivoAnulacion(motivo.trim());
             pedido.setAnuladoPor(up != null ? up.getUsername() : "sistema");
             pedido.setFechaAnulacion(LocalDateTime.now());
@@ -751,6 +775,16 @@ public class PedidoController {
                     }
                 });
             }
+
+            auditLogService.registrar(
+                    restaurantId,
+                    "ANULAR_PEDIDO",
+                    "PEDIDO",
+                    "Pedido #" + pedido.getId() + " (Mesa " + pedido.getMesaNum() + ")",
+                    estadoAnterior != null ? estadoAnterior.name() : "PENDIENTE",
+                    "ANULADO",
+                    motivo.trim()
+            );
 
             redirectAttributes.addFlashAttribute("exito", "Comanda #" + pedido.getId() + " anulada con trazabilidad.");
             return "redirect:/pedidos";

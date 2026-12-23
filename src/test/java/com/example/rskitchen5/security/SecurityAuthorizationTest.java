@@ -222,4 +222,23 @@ class SecurityAuthorizationTest {
         mockMvc.perform(post("/factura/emitir-electronica/1"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithMockUser(username = "mesero@rskitchen.com", authorities = {"ROLE_MESERO"})
+    @DisplayName("Usuario con ROLE_MESERO NO puede acceder a /auditoria ni reasignar mesero (403 Forbidden)")
+    void testMeseroForbiddenFromAuditoriaAndReasignar() throws Exception {
+        mockMvc.perform(get("/auditoria"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/mesa/1/reasignar-mesero"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@rskitchen.com", authorities = {"ROLE_ADMIN"})
+    @DisplayName("Usuario con ROLE_ADMIN puede acceder a /auditoria")
+    void testAdminCanAccessAuditoria() throws Exception {
+        mockMvc.perform(get("/auditoria"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("auditoria"));
+    }
 }

@@ -10,13 +10,20 @@ import com.example.rskitchen5.Security.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -31,20 +38,59 @@ public class PlatilloController {
     @Autowired
     private ProductoRep productoRep;
 
-    @GetMapping
     public String getAllPlatillos(Model model) {
+        return getAllPlatillos("", "", 0, 10, model);
+    }
+
+    @GetMapping
+    public String getAllPlatillos(
+            @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "estado", required = false, defaultValue = "") String estado,
+            @RequestParam(value = "page", required = false, defaultValue = "0") int page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") int size,
+            Model model) {
+        int safePage = Math.max(page, 0);
+        int safeSize = (size == 10 || size == 20 || size == 50) ? size : 10;
+        String cleanQ = q != null ? q.trim().toLowerCase() : "";
+        String cleanEstado = estado != null ? estado.trim().toUpperCase() : "";
+
+        Map<String, String> estadoOptions = new LinkedHashMap<>();
+        estadoOptions.put("", "Toda disponibilidad");
+        estadoOptions.put("DISPONIBLE", "Disponibles");
+        estadoOptions.put("SIN_STOCK", "Sin stock");
+
         try {
             Long restaurantId = TenantContext.getCurrentRestaurantId();
+            Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "name"));
+            Page<Platillo> platillosPage;
 
-            List<Platillo> platillos = (restaurantId != null)
-                    ? platilloRep.findByRestaurantId(restaurantId)
-                    : Collections.emptyList();
+            if (restaurantId == null) {
+                platillosPage = Page.empty(pageable);
+            } else if ("DISPONIBLE".equals(cleanEstado) || "SIN_STOCK".equals(cleanEstado)) {
+                boolean wantDisponible = "DISPONIBLE".equals(cleanEstado);
+                List<Platillo> filtered = platilloRep.findByRestaurantId(restaurantId).stream()
+                        .filter(p -> cleanQ.isEmpty() || (p.getName() != null && p.getName().toLowerCase().contains(cleanQ)))
+                        .filter(p -> p.isDisponible() == wantDisponible)
+                        .sorted((a, b) -> String.valueOf(a.getName()).compareToIgnoreCase(String.valueOf(b.getName())))
+                        .toList();
+                int start = Math.min((int) pageable.getOffset(), filtered.size());
+                int end = Math.min(start + pageable.getPageSize(), filtered.size());
+                platillosPage = new PageImpl<>(filtered.subList(start, end), pageable, filtered.size());
+            } else {
+                Page<Platillo> found = platilloRep.searchByRestaurantId(restaurantId, cleanQ, pageable);
+                platillosPage = (found != null) ? found : Page.empty(pageable);
+            }
 
             List<Producto> productos = (restaurantId != null)
                     ? productoRep.findByRestaurantId(restaurantId)
                     : Collections.emptyList();
 
-            model.addAttribute("platillos", platillos);
+            model.addAttribute("platillos", platillosPage.getContent());
+            model.addAttribute("pageObj", platillosPage);
+            model.addAttribute("q", q != null ? q.trim() : "");
+            model.addAttribute("estado", cleanEstado);
+            model.addAttribute("size", safeSize);
+            model.addAttribute("estadoOptions", estadoOptions);
             model.addAttribute("productos", productos);
             model.addAttribute("platilloNuevo", new Platillo());
 
@@ -54,6 +100,11 @@ public class PlatilloController {
             log.error("Error al cargar los platillos", e);
 
             model.addAttribute("platillos", Collections.emptyList());
+            model.addAttribute("pageObj", Page.empty());
+            model.addAttribute("q", "");
+            model.addAttribute("estado", "");
+            model.addAttribute("size", safeSize);
+            model.addAttribute("estadoOptions", estadoOptions);
             model.addAttribute("productos", Collections.emptyList());
             model.addAttribute("platilloNuevo", new Platillo());
             model.addAttribute("error", "Error al cargar los platillos");
@@ -79,7 +130,9 @@ public class PlatilloController {
             }
 
             platillo.setRestaurantId(restaurantId);
-            platillo.setCant("");
+            if (platillo.getCant() == null) {
+                platillo.setCant("");
+            }
 
             agregarIngredientes(platillo, productoIds, cantidades, restaurantId);
 

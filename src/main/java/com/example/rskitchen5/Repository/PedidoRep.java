@@ -2,7 +2,11 @@ package com.example.rskitchen5.Repository;
 
 import com.example.rskitchen5.DTO.EstadoPedidoDTO;
 import com.example.rskitchen5.Model.Pedido;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -22,6 +26,19 @@ public interface PedidoRep extends JpaRepository<Pedido, Long> {
     List<Pedido> findByRestaurantIdAndMesaId(Long restaurantId, String mesaId);
 
     List<Pedido> findByRestaurantIdOrderByFechaDesc(Long restaurantId);
+
+    @Query("""
+            SELECT p FROM Pedido p
+            WHERE p.restaurantId = :restaurantId
+              AND (:q = '' OR LOWER(COALESCE(p.meseroName, '')) LIKE CONCAT('%', :q, '%')
+                   OR CAST(p.mesaNum AS string) LIKE CONCAT('%', :q, '%')
+                   OR CAST(p.id AS string) LIKE CONCAT('%', :q, '%'))
+              AND (:estado IS NULL OR p.estadoPedido = :estado)
+            """)
+    Page<Pedido> searchByRestaurantId(@Param("restaurantId") Long restaurantId,
+                                      @Param("q") String q,
+                                      @Param("estado") EstadoPedidoDTO estado,
+                                      Pageable pageable);
 
     List<Pedido> findByRestaurantIdAndEstadoPedidoInOrderByFechaAsc(Long restaurantId, List<EstadoPedidoDTO> estados);
 

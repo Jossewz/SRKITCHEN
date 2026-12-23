@@ -61,7 +61,8 @@ class PlatilloControllerTest {
         Platillo plat = new Platillo();
         plat.setName("Ensalada");
 
-        when(platilloRep.findByRestaurantId(1L)).thenReturn(List.of(plat));
+        when(platilloRep.searchByRestaurantId(eq(1L), eq(""), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(plat)));
         when(productoRep.findByRestaurantId(1L)).thenReturn(List.of(prod));
 
         String view = platilloController.getAllPlatillos(model);

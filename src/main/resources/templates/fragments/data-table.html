@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- =========================================================================
+     COMPONENTE REUTILIZABLE DE TABLA ESTILO SIGA / SEGI
+     Incluye:
+       1. toolbar: buscador + filtro de estado opcional + tamaño + limpiar (URL GET)
+       2. tableCard: contenedor responsivo estándar para thead + tbody
+       3. pagination: paginación SSR preservando filtros en la URL
+     ========================================================================= -->
+
+<th:block th:fragment="toolbar(actionUrl, q, placeholder, estado, estadoOptions, size, totalElements)">
+    <form th:action="@{${actionUrl}}" method="get"
+          class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+
+        <!-- Buscador -->
+        <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text"
+                   name="q"
+                   th:value="${q}"
+                   th:placeholder="${placeholder ?: 'Buscar...'}"
+                   class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0c6780]/30 focus:border-[#0c6780] transition-all">
+        </div>
+
+        <!-- Filtros y controles -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select th:if="${estadoOptions != null and !estadoOptions.isEmpty()}"
+                    name="estado"
+                    onchange="this.form.submit()"
+                    class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:bg-white focus:border-[#0c6780] cursor-pointer">
+                <option th:each="opt : ${estadoOptions}"
+                        th:value="${opt.key}"
+                        th:text="${opt.value}"
+                        th:selected="${(estado ?: '') == opt.key}">Opción</option>
+            </select>
+
+            <select name="size"
+                    onchange="this.form.submit()"
+                    title="Registros por página"
+                    class="px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:bg-white focus:border-[#0c6780] cursor-pointer">
+                <option value="10" th:selected="${size == 10}">10 / pág</option>
+                <option value="20" th:selected="${size == 20}">20 / pág</option>
+                <option value="50" th:selected="${size == 50}">50 / pág</option>
+            </select>
+
+            <button type="submit"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    style="background-color: #0c6780; color: #ffffff;">
+                <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                <span>Filtrar</span>
+            </button>
+
+            <a th:if="${(q != null and !q.isBlank()) or (estado != null and !estado.isBlank())}"
+               th:href="@{${actionUrl}(size=${size})}"
+               class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                <span>Limpiar</span>
+            </a>
+
+            <span class="text-xs font-semibold text-slate-500 px-1.5"
+                  th:text="${(totalElements ?: 0) + ' reg.'}">0 reg.</span>
+        </div>
+    </form>
+</th:block>
+
+<th:block th:fragment="tableCard(theadContent, tbodyContent)">
+    <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200"
+                        th:insert="${theadContent}">
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" th:insert="${tbodyContent}">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</th:block>
+
+<th:block th:fragment="pagination(pageObj, baseUrl, q, estado, size)">
+    <div th:if="${pageObj != null and pageObj.totalElements > 0}"
+         class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 px-1">
+
+        <div class="text-xs text-slate-500"
+             th:with="from=${pageObj.number * pageObj.size + 1},
+                      to=${pageObj.number * pageObj.size + pageObj.numberOfElements}">
+            Mostrando <strong class="text-slate-800" th:text="${from}">1</strong>–<strong class="text-slate-800" th:text="${to}">10</strong>
+            de <strong class="text-slate-800" th:text="${pageObj.totalElements}">10</strong> registros
+            <span class="text-slate-400 mx-1">&bull;</span>
+            Página <strong class="text-slate-800" th:text="${pageObj.number + 1}">1</strong>
+            de <strong class="text-slate-800" th:text="${pageObj.totalPages}">1</strong>
+        </div>
+
+        <nav th:if="${pageObj.totalPages > 1}" class="flex items-center gap-1.5" aria-label="Paginación">
+            <!-- Anterior -->
+            <a th:if="${pageObj.hasPrevious()}"
+               th:href="@{${baseUrl}(page=${pageObj.number - 1}, size=${size}, q=${q != null and !q.isBlank() ? q : null}, estado=${estado != null and !estado.isBlank() ? estado : null})}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                <span>Anterior</span>
+            </a>
+            <span th:unless="${pageObj.hasPrevious()}"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 text-xs font-bold cursor-not-allowed">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                <span>Anterior</span>
+            </span>
+
+            <!-- Números de página (ventana de máximo 5) -->
+            <th:block th:with="startPage=${T(java.lang.Math).max(0, pageObj.number - 2)},
+                               endPage=${T(java.lang.Math).min(pageObj.totalPages - 1, startPage + 4)}">
+                <a th:each="p : ${#numbers.sequence(startPage, endPage)}"
+                   th:href="@{${baseUrl}(page=${p}, size=${size}, q=${q != null and !q.isBlank() ? q : null}, estado=${estado != null and !estado.isBlank() ? estado : null})}"
+                   th:text="${p + 1}"
+                   class="w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center border transition-colors"
+                   th:classappend="${p == pageObj.number} ? 'bg-[#0c6780] text-white border-[#0c6780] shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'">1</a>
+            </th:block>
+
+            <!-- Siguiente -->
+            <a th:if="${pageObj.hasNext()}"
+               th:href="@{${baseUrl}(page=${pageObj.number + 1}, size=${size}, q=${q != null and !q.isBlank() ? q : null}, estado=${estado != null and !estado.isBlank() ? estado : null})}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0c6780] hover:bg-[#095166] text-white text-xs font-bold transition-colors shadow-xs"
+               style="background-color: #0c6780; color: #ffffff;">
+                <span>Siguiente</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </a>
+            <span th:unless="${pageObj.hasNext()}"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 text-xs font-bold cursor-not-allowed">
+                <span>Siguiente</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </span>
+        </nav>
+    </div>
+</th:block>
+
+</body>
+</html>

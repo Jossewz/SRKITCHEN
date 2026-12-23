@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/base :: html(~{::content}, 'auditoria', 'Historial de Auditoría')}">
+
+<head>
+    <title>Auditoría – SR Kitchen</title>
+</head>
+
+<body>
+<th:block th:fragment="content">
+
+    <div class="space-y-6">
+
+        <!-- 1. CABECERA -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+            <div>
+                <h1 class="text-2xl font-extrabold font-jakarta text-slate-800 tracking-tight">Historial de Auditoría (Logs)</h1>
+                <p class="text-xs sm:text-sm text-slate-500">Trazabilidad completa de reasignaciones de mesero, cancelaciones de mesa y anulaciones de comandas o facturas</p>
+            </div>
+        </div>
+
+        <!-- 2. BUSCADOR Y FILTROS POR URL -->
+        <th:block th:replace="~{fragments/data-table :: toolbar('/auditoria', ${q}, 'Buscar por usuario, entidad, motivo o valor...', ${estado}, ${estadoOptions}, ${size}, ${pageObj != null ? pageObj.totalElements : (logs != null ? logs.size() : 0)})}"></th:block>
+
+        <!-- 3. TABLA DE AUDITORÍA (COMPONENTE REUTILIZABLE) -->
+        <th:block th:replace="~{fragments/data-table :: tableCard(~{::theadAudit}, ~{::tbodyAudit})}"></th:block>
+
+        <th:block th:if="false">
+            <th:block th:fragment="theadAudit">
+                <th class="py-3.5 px-5">Fecha / Hora</th>
+                <th class="py-3.5 px-4">Usuario / Rol</th>
+                <th class="py-3.5 px-4">Acción</th>
+                <th class="py-3.5 px-4">Entidad</th>
+                <th class="py-3.5 px-4">Cambio (Antes &rarr; Después)</th>
+                <th class="py-3.5 px-5">Motivo / Justificación</th>
+            </th:block>
+            <th:block th:fragment="tbodyAudit">
+                <tr th:if="${logs == null or logs.isEmpty()}">
+                    <td colspan="6" class="py-12 text-center text-slate-400">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-50 text-slate-300 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="clipboard-list" class="w-6 h-6 stroke-[1.5]"></i>
+                        </div>
+                        <p class="text-xs font-semibold">No hay eventos de auditoría registrados aún</p>
+                    </td>
+                </tr>
+
+                <tr th:each="log : ${logs}" class="hover:bg-slate-50/60 transition-colors">
+                    <td class="py-3.5 px-5 font-mono text-[11px] text-slate-600 whitespace-nowrap"
+                        th:text="${log.fecha != null ? #temporals.format(log.fecha, 'dd/MM/yyyy HH:mm:ss') : '--'}">--</td>
+
+                    <td class="py-3.5 px-4">
+                        <div class="font-bold text-slate-800 text-xs" th:text="${log.usuarioNombre ?: log.usuarioEmail}">Usuario</div>
+                        <div class="text-[10px] text-slate-400" th:text="${log.usuarioEmail + ' • ' + (log.usuarioRol ?: '')}">email</div>
+                    </td>
+
+                    <td class="py-3.5 px-4">
+                        <span th:if="${log.accion == 'REASIGNAR_MESERO'}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#0c6780] border border-sky-200">
+                            Reasignar Mesero
+                        </span>
+                        <span th:if="${log.accion == 'ANULAR_PEDIDO'}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            Anular Comanda
+                        </span>
+                        <span th:if="${log.accion == 'CANCELAR_MESA'}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            Cancelar Mesa
+                        </span>
+                        <span th:if="${log.accion == 'ANULAR_FACTURA'}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                            Anular Factura
+                        </span>
+                        <span th:if="${log.accion != 'REASIGNAR_MESERO' and log.accion != 'ANULAR_PEDIDO' and log.accion != 'CANCELAR_MESA' and log.accion != 'ANULAR_FACTURA'}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                              th:text="${log.accion}">ACCIÓN</span>
+                    </td>
+
+                    <td class="py-3.5 px-4 font-semibold text-slate-700"
+                        th:text="${log.entidadId ?: log.entidad}">Mesa 1</td>
+
+                    <td class="py-3.5 px-4 text-xs">
+                        <span class="text-slate-500" th:text="${log.valorAnterior ?: '-'}">-</span>
+                        <span class="mx-1 text-slate-400">&rarr;</span>
+                        <strong class="text-slate-900" th:text="${log.valorNuevo ?: '-'}">-</strong>
+                    </td>
+
+                    <td class="py-3.5 px-5 text-xs text-slate-700 max-w-xs" th:text="${log.motivo ?: '-'}">Motivo</td>
+                </tr>
+            </th:block>
+        </th:block>
+
+        <!-- 4. PAGINACIÓN POR URL -->
+        <th:block th:replace="~{fragments/data-table :: pagination(${pageObj}, '/auditoria', ${q}, ${estado}, ${size})}"></th:block>
+
+    </div>
+</th:block>
+</body>
+</html>

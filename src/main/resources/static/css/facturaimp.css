@@ -4,95 +4,309 @@
 
 body {
     margin: 0;
-    padding: 20px;
+    padding: 0;
     background: #f1f5f9;
     color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
 }
 
-/* Barra superior no imprimible */
-.toolbar {
-    max-width: 720px;
-    margin: 0 auto 20px auto;
-    padding: 12px 16px;
+/* ── Navbar Superior de Impresión (no imprimible) ── */
+.print-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.print-navbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 10px 20px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    gap: 12px;
 }
 
-.toolbar-group {
+.nav-left {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
-.toolbar button {
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: #334155;
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 700;
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
     border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.toolbar button:hover {
+.btn-back:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.nav-divider {
+    width: 1px;
+    height: 24px;
     background: #e2e8f0;
 }
 
-.toolbar .btn-format.active {
+.nav-doc-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.nav-folio {
+    font-weight: 800;
+    font-size: 14px;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+
+.nav-rest {
+    font-size: 12px;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+}
+
+.nav-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.nav-pill-paid {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.nav-pill-pending {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.nav-pill-void {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+/* Selector segmentado de formato */
+.format-segmented {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    gap: 2px;
+}
+
+.btn-format {
+    border: none;
+    background: transparent;
+    color: #475569;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.btn-format:hover {
+    color: #0f172a;
+}
+
+.btn-format.active {
     background: #0c6780;
-    border-color: #0c6780;
     color: #ffffff;
+    box-shadow: 0 1px 2px rgba(12, 103, 128, 0.25);
 }
 
-.toolbar .btn-primary {
-    background: #059669;
-    border-color: #059669;
+.btn-print-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 9px;
+    border: none;
+    background: #0c6780;
     color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(12, 103, 128, 0.22);
+    transition: background 0.15s ease, transform 0.1s ease;
 }
 
-.toolbar .btn-primary:hover {
-    background: #047857;
+.btn-print-primary:hover {
+    background: #095166;
 }
 
-/* Contenedor de recibo */
+.btn-print-primary:active {
+    transform: scale(0.98);
+}
+
+/* ── Área de Previsualización ── */
+.preview-stage {
+    padding: 28px 16px 48px 16px;
+    display: flex;
+    justify-content: center;
+}
+
+/* ── Contenedor del Comprobante / Factura ── */
 .receipt {
     background: #ffffff;
-    color: #000000;
-    margin: 0 auto;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
-    border-radius: 4px;
+    color: #0f172a;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: width 0.2s ease, max-width 0.2s ease;
+}
+
+/* Modo Hoja Completa (A4 / Carta / PDF) */
+body.mode-a4 .receipt {
+    width: 210mm;
+    max-width: 100%;
+    padding: 16mm 18mm;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+body.mode-a4 .receipt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #0c6780;
+}
+
+body.mode-a4 .header-brand {
+    flex: 1;
+}
+
+body.mode-a4 .header-doc-box {
+    text-align: right;
+    min-width: 210px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+body.mode-a4 .receipt-logo {
+    margin: 0 0 8px 0;
+}
+
+body.mode-a4 .brand-name {
+    font-size: 1.55em;
+    color: #0c6780;
+}
+
+body.mode-a4 .divider-header {
+    display: none;
+}
+
+body.mode-a4 .meta-and-customer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+body.mode-a4 .items-table {
+    margin-top: 14px;
+}
+
+body.mode-a4 .items-table thead tr {
+    background: #f1f5f9;
+}
+
+body.mode-a4 .items-table th {
+    padding: 8px 10px;
+    border-bottom: 1.5px solid #334155;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+body.mode-a4 .items-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+body.mode-a4 .totals-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+body.mode-a4 .totals-box {
+    width: 320px;
+    max-width: 100%;
 }
 
 /* Modo Ticket Térmico 80mm */
 body.mode-80mm .receipt {
     width: 80mm;
     max-width: 100%;
-    padding: 6mm 5mm;
+    padding: 5mm 4.5mm;
     font-family: "Courier New", Courier, monospace;
     font-size: 11px;
     line-height: 1.35;
+    color: #000000;
 }
 
-/* Modo Hoja A4 / PDF */
-body.mode-a4 .receipt {
-    width: 100%;
-    max-width: 210mm;
-    padding: 18mm 18mm;
-    font-size: 13px;
-    line-height: 1.5;
+/* Modo Ticket Térmico 58mm */
+body.mode-58mm .receipt {
+    width: 58mm;
+    max-width: 100%;
+    padding: 3.5mm 3mm;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10px;
+    line-height: 1.3;
+    color: #000000;
 }
 
-.receipt-header {
+body.mode-80mm .receipt-header,
+body.mode-58mm .receipt-header {
     text-align: center;
+}
+
+body.mode-80mm .header-doc-box,
+body.mode-58mm .header-doc-box {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #64748b;
 }
 
 .receipt-logo {
@@ -105,7 +319,7 @@ body.mode-a4 .receipt {
 
 .brand-name {
     margin: 0;
-    font-size: 1.35em;
+    font-size: 1.3em;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.02em;
@@ -113,8 +327,8 @@ body.mode-a4 .receipt {
 
 .legal-sub {
     margin: 2px 0;
-    font-size: 0.92em;
-    color: #1e293b;
+    font-size: 0.9em;
+    color: #334155;
 }
 
 .regime {
@@ -131,7 +345,7 @@ body.mode-a4 .receipt {
 
 .divider {
     border: 0;
-    border-top: 1px dashed #64748b;
+    border-top: 1px dashed #94a3b8;
     margin: 10px 0;
 }
 
@@ -140,35 +354,62 @@ body.mode-a4 .receipt {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
+}
+
+body.mode-a4 .doc-title-row {
+    justify-content: flex-end;
 }
 
 .doc-title {
-    font-size: 0.95em;
+    font-size: 0.92em;
     text-transform: uppercase;
 }
 
+.folio-big {
+    font-size: 1.15em;
+    font-weight: 800;
+    font-family: "Courier New", Courier, monospace;
+}
+
 .status-badge {
-    font-size: 0.78em;
+    font-size: 0.75em;
     font-weight: 800;
     padding: 2px 6px;
     border: 1px solid #000000;
     border-radius: 3px;
 }
 
-.meta-grid {
+.meta-box {
+    margin-top: 6px;
+    font-size: 0.9em;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 3px 10px;
-    font-size: 0.9em;
+}
+
+body.mode-a4 .meta-box {
+    margin-top: 0;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .customer-block {
     margin-top: 8px;
-    padding: 6px 8px;
+    padding: 7px 10px;
     border: 1px solid #cbd5e1;
-    border-radius: 3px;
+    border-radius: 6px;
     font-size: 0.88em;
+    background: #fafafa;
+}
+
+body.mode-a4 .meta-and-customer .customer-block {
+    margin-top: 0;
 }
 
 .items-table {
@@ -206,7 +447,7 @@ body.mode-a4 .receipt {
 .payment-info {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
 }
 
 .payment-info {
@@ -223,16 +464,34 @@ body.mode-a4 .receipt {
 }
 
 .grand-total {
-    font-size: 1.25em;
+    font-size: 1.22em;
     font-weight: 800;
-    padding-top: 4px;
-    margin-top: 3px;
-    border-top: 1.5px solid #000000;
+    padding-top: 5px;
+    margin-top: 4px;
+    border-top: 1.5px solid #0f172a;
+}
+
+.fe-block {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    font-size: 0.84em;
+    word-break: break-all;
+}
+
+.void-block {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1.5px solid #991b1b;
+    border-radius: 6px;
+    font-size: 0.88em;
 }
 
 .receipt-footer {
     text-align: center;
-    font-size: 0.85em;
+    font-size: 0.86em;
+    margin-top: 8px;
 }
 
 .legal-footer {
@@ -245,29 +504,47 @@ body.mode-a4 .receipt {
     color: #475569;
 }
 
+/* ── Impresión: ocupar 100% del papel configurado sin bordes fantasma ── */
 @media print {
-    body {
-        background: #ffffff;
-        padding: 0;
-        margin: 0;
+    html, body {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
     .no-print {
         display: none !important;
     }
 
-    .receipt {
-        box-shadow: none;
-        border-radius: 0;
+    .preview-stage {
+        padding: 0 !important;
+        display: block !important;
     }
 
-    body.mode-80mm .receipt {
-        width: 78mm;
-        padding: 2mm 3mm;
+    .receipt {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
     }
 
     body.mode-a4 .receipt {
-        max-width: none;
-        padding: 12mm;
+        padding: 12mm 14mm !important;
+        font-size: 12.5px !important;
+    }
+
+    body.mode-80mm .receipt {
+        padding: 3mm 3.5mm !important;
+        font-size: 11px !important;
+    }
+
+    body.mode-58mm .receipt {
+        padding: 2mm 2.5mm !important;
+        font-size: 9.5px !important;
     }
 }

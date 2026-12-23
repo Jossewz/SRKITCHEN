@@ -183,9 +183,9 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
             <!-- Formulario Principal -->
-            <form th:action="@{/configuracion}" method="post" class="lg:col-span-2 space-y-6">
+            <form th:action="@{/configuracion}" method="post" class="space-y-6 min-w-0">
 
                 <!-- 1. Identidad y Datos Legales -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
@@ -401,7 +401,7 @@
             </form>
 
             <!-- Vista Previa en Vivo del Ticket -->
-            <div class="lg:col-span-1">
+            <div class="w-full lg:w-[340px] shrink-0">
                 <div class="sticky top-24 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
                         <i data-lucide="eye" class="size-3.5"></i>

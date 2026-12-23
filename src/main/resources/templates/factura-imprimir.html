@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${(factura.folioVisible ?: 'Comprobante') + ' – ' + (factura.restauranteNombre ?: (restaurant != null ? restaurant.nombre : 'SR Kitchen'))}">Imprimir Factura</title>
     <link rel="stylesheet" th:href="@{/css/facturaimp.css}">
+    <style id="dynamic-page-style">@page { size: auto; margin: 0; }</style>
 </head>
-<body class="mode-80mm"
+<body class="mode-a4"
       th:with="sym=${factura.restauranteSimboloMoneda ?: (restaurant != null ? restaurant.simboloMoneda : '$')},
                moneda=${factura.restauranteMoneda ?: (restaurant != null ? restaurant.moneda : 'COP')},
                restNombre=${factura.restauranteNombre ?: (restaurant != null ? restaurant.nombre : 'Restaurante')},
@@ -22,155 +23,213 @@
                pie=${factura.pieLegal ?: (restaurant != null ? restaurant.pieLegal : 'Gracias por su visita.')},
                logo=${factura.restauranteLogoUrl ?: (restaurant != null ? restaurant.logoUrl : null)}">
 
-    <!-- Barra de acciones (no se imprime) -->
-    <div class="toolbar no-print">
-        <div class="toolbar-group">
-            <button type="button" id="btn80" class="btn-format active" onclick="setFormat('mode-80mm', this)">Ticket 80mm</button>
-            <button type="button" id="btnA4" class="btn-format" onclick="setFormat('mode-a4', this)">Hoja A4 / PDF</button>
-        </div>
-        <div class="toolbar-group">
-            <button type="button" class="btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
-            <button type="button" class="btn-secondary" onclick="window.history.length > 1 ? window.history.back() : window.location.href='/factura'">Volver</button>
-        </div>
-    </div>
+    <!-- Navbar Superior de Impresión (no se imprime) -->
+    <nav class="print-navbar no-print" aria-label="Controles de impresión">
+        <div class="print-navbar-inner">
+            <div class="nav-left">
+                <button type="button" class="btn-back"
+                        onclick="window.history.length > 1 ? window.history.back() : window.location.href='/factura'">
+                    <span>&larr;</span>
+                    <span>Volver</span>
+                </button>
+                <div class="nav-divider"></div>
+                <div class="nav-doc-info">
+                    <span class="nav-folio" th:text="${factura.folioVisible}">POS-0001</span>
+                    <span class="nav-rest" th:text="${restNombre}">Restaurante</span>
+                    <span class="nav-pill"
+                          th:classappend="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'nav-pill-paid' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'nav-pill-void' : 'nav-pill-pending')"
+                          th:text="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'Pagada' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'Anulada' : 'Pre-cuenta')">Pagada</span>
+                </div>
+            </div>
 
-    <!-- Documento Imprimible -->
-    <article class="receipt" th:if="${factura != null}">
-        <header class="receipt-header">
-            <img th:if="${logo != null and !logo.isBlank()}" th:src="${logo}" alt="Logo" class="receipt-logo">
-            <h1 class="brand-name" th:text="${restNombre}">Restaurante</h1>
-            <p class="legal-sub" th:if="${restRazon != null and !restRazon.isBlank()}" th:text="${restRazon}">Razón Social</p>
-            <p class="legal-sub" th:if="${idFiscal != null and !idFiscal.isBlank()}"
-               th:text="${etiqId + ': ' + idFiscal}">NIT: 900.000.000-0</p>
-            <p class="legal-sub" th:if="${(dir != null and !dir.isBlank()) or (ciudad != null and !ciudad.isBlank())}">
-                <span th:if="${dir != null}" th:text="${dir}">Dirección</span><span th:if="${dir != null and ciudad != null}">, </span><span th:if="${ciudad != null}" th:text="${ciudad}">Ciudad</span>
-            </p>
-            <p class="legal-sub" th:if="${tel != null and !tel.isBlank()}" th:text="'Tel: ' + ${tel}">Tel</p>
-            <p class="regime" th:if="${regimen != null and !regimen.isBlank()}" th:text="${regimen}">Régimen Fiscal</p>
-            <p class="resolution" th:if="${resolucion != null and !resolucion.isBlank()}" th:text="${resolucion}">Resolución</p>
-        </header>
+            <div class="format-segmented" role="group" aria-label="Formato de papel">
+                <button type="button" id="btnA4" class="btn-format active" onclick="setFormat('mode-a4', this)">Hoja Completa (A4/Carta)</button>
+                <button type="button" id="btn80" class="btn-format" onclick="setFormat('mode-80mm', this)">Ticket 80mm</button>
+                <button type="button" id="btn58" class="btn-format" onclick="setFormat('mode-58mm', this)">Ticket 58mm</button>
+            </div>
 
-        <hr class="divider">
-
-        <section class="doc-meta">
-            <div class="doc-title-row">
-                <strong class="doc-title" th:text="${titulo}">Comprobante de Consumo / POS</strong>
-                <span class="status-badge"
-                      th:classappend="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'status-paid' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'status-void' : 'status-pending')"
-                      th:text="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'PAGADA' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'ANULADA' : 'PRE-CUENTA')">PAGADA</span>
-            </div>
-            <div class="meta-grid">
-                <div><span>Número:</span> <strong th:text="${factura.folioVisible}">POS-0001</strong></div>
-                <div><span>Fecha:</span> <span th:text="${factura.fecha != null ? #temporals.format(factura.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</span></div>
-                <div><span>Mesa:</span> <span th:text="${factura.mesaNum}">1</span></div>
-                <div><span>Atendió:</span> <span th:text="${factura.meseroName ?: 'N/A'}">Mesero</span></div>
-            </div>
-        </section>
-
-        <section class="customer-block" th:if="${factura.clienteNombre != null or factura.clienteDocumento != null}">
-            <div><strong>Cliente:</strong> <span th:text="${factura.clienteNombre ?: 'Consumidor Final'}">Consumidor Final</span></div>
-            <div th:if="${factura.clienteDocumento != null and !factura.clienteDocumento.isBlank()}">
-                <strong>Documento:</strong> <span th:text="${factura.clienteDocumento}">222222222222</span>
-            </div>
-            <div th:if="${factura.clienteCorreo != null and !factura.clienteCorreo.isBlank()}">
-                <strong>Correo:</strong> <span th:text="${factura.clienteCorreo}">correo</span>
-            </div>
-        </section>
-
-        <hr class="divider">
-
-        <table class="items-table" th:if="${factura.items != null}">
-            <thead>
-                <tr>
-                    <th class="col-desc">Descripción</th>
-                    <th class="col-qty">Cant</th>
-                    <th class="col-num">Unit.</th>
-                    <th class="col-num">Importe</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="item : ${factura.items}">
-                    <td class="col-desc" th:text="${item.name}">Producto</td>
-                    <td class="col-qty" th:text="${item.unidades}">1</td>
-                    <td class="col-num" th:text="${sym} + ${#numbers.formatDecimal(item.price, 1, 'POINT', 2, 'COMMA')}">$0,00</td>
-                    <td class="col-num" th:text="${sym} + ${#numbers.formatDecimal(item.price * item.unidades, 1, 'POINT', 2, 'COMMA')}">$0,00</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <hr class="divider">
-
-        <section class="totals">
-            <div class="total-row">
-                <span>Base imponible / Subtotal</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.subtotal, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-            <div class="total-row" th:if="${factura.descuento != null and factura.descuento.doubleValue() > 0}">
-                <span>Descuento</span>
-                <span th:text="'-' + ${sym} + ${#numbers.formatDecimal(factura.descuento, 1, 'POINT', 2, 'COMMA')}">-$0,00</span>
-            </div>
-            <div class="total-row">
-                <span th:text="${(factura.impuestoTipo ?: 'EXENTO') + ' (' + #numbers.formatDecimal(factura.impuestoPorcentaje, 1, 2) + '%' + (factura.impuestoIncluido ? ' incl.' : ' adic.') + ')'}">Impuesto</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.impuestoMonto, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-            <div class="total-row" th:if="${factura.propina != null and factura.propina.doubleValue() > 0}">
-                <span>Propina voluntaria</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.propina, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-            <div class="total-row grand-total">
-                <span th:text="'TOTAL (' + ${moneda} + ')'">TOTAL</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.total, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-        </section>
-
-        <section class="payment-info" th:if="${factura.metodoPago != null}">
-            <div class="total-row">
-                <span>Forma de pago</span>
-                <strong th:text="${factura.metodoPago}">Efectivo</strong>
-            </div>
-            <div class="total-row" th:if="${factura.montoRecibido != null}">
-                <span>Recibido</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.montoRecibido, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-            <div class="total-row" th:if="${factura.cambio != null}">
-                <span>Cambio / Vuelto</span>
-                <span th:text="${sym} + ${#numbers.formatDecimal(factura.cambio, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
-            </div>
-        </section>
-
-        <section class="customer-block" th:if="${factura.feCodigoUnico != null and !factura.feCodigoUnico.isBlank()}" style="word-break: break-all;">
             <div>
-                <strong th:text="${(restaurant != null and restaurant.pais == 'ES') ? 'HUELLA VERIFACTU' : 'CUFE / CÓDIGO ÚNICO FE'}">CUFE</strong>
-                (<span th:text="${factura.feEstado ?: 'ACEPTADA'}">ACEPTADA</span>)
+                <button type="button" class="btn-print-primary" onclick="window.print()">
+                    <span>Imprimir / Guardar PDF</span>
+                </button>
             </div>
-            <div style="font-size: 9px; margin-top: 2px;" th:text="${factura.feCodigoUnico}"></div>
-            <div style="font-size: 9px; margin-top: 3px;" th:if="${factura.feQrContenido != null}">
-                <strong>Verificación QR:</strong> <span th:text="${factura.feQrContenido}"></span>
+        </div>
+    </nav>
+
+    <!-- Escenario de Previsualización -->
+    <main class="preview-stage">
+        <article class="receipt" th:if="${factura != null}">
+            <header class="receipt-header">
+                <div class="header-brand">
+                    <img th:if="${logo != null and !logo.isBlank()}" th:src="${logo}" alt="Logo" class="receipt-logo">
+                    <h1 class="brand-name" th:text="${restNombre}">Restaurante</h1>
+                    <p class="legal-sub" th:if="${restRazon != null and !restRazon.isBlank()}" th:text="${restRazon}">Razón Social</p>
+                    <p class="legal-sub" th:if="${idFiscal != null and !idFiscal.isBlank()}"
+                       th:text="${etiqId + ': ' + idFiscal}">NIT: 900.000.000-0</p>
+                    <p class="legal-sub" th:if="${(dir != null and !dir.isBlank()) or (ciudad != null and !ciudad.isBlank())}">
+                        <span th:if="${dir != null}" th:text="${dir}">Dirección</span><span th:if="${dir != null and ciudad != null}">, </span><span th:if="${ciudad != null}" th:text="${ciudad}">Ciudad</span>
+                    </p>
+                    <p class="legal-sub" th:if="${tel != null and !tel.isBlank()}" th:text="'Tel: ' + ${tel}">Tel</p>
+                    <p class="regime" th:if="${regimen != null and !regimen.isBlank()}" th:text="${regimen}">Régimen Fiscal</p>
+                    <p class="resolution" th:if="${resolucion != null and !resolucion.isBlank()}" th:text="${resolucion}">Resolución</p>
+                </div>
+
+                <div class="header-doc-box">
+                    <div class="doc-title-row">
+                        <strong class="doc-title" th:text="${titulo}">Comprobante de Consumo / POS</strong>
+                        <span class="status-badge"
+                              th:text="${factura.estado != null and factura.estado.name() == 'APROBADA'} ? 'PAGADA' : (${factura.estado != null and factura.estado.name() == 'ANULADA'} ? 'ANULADA' : 'PRE-CUENTA')">PAGADA</span>
+                    </div>
+                    <div class="folio-big" th:text="${factura.folioVisible}">POS-0001</div>
+                    <div class="legal-sub" th:text="${factura.fecha != null ? #temporals.format(factura.fecha, 'dd/MM/yyyy HH:mm') : '--'}">--</div>
+                </div>
+            </header>
+
+            <hr class="divider divider-header">
+
+            <section class="meta-and-customer">
+                <div class="meta-box">
+                    <div><strong>Mesa:</strong> <span th:text="${factura.mesaNum}">1</span></div>
+                    <div><strong>Atendió:</strong> <span th:text="${factura.meseroName ?: 'N/A'}">Mesero</span></div>
+                    <div><strong>Moneda:</strong> <span th:text="${moneda}">COP</span></div>
+                    <div th:if="${factura.metodoPago != null}"><strong>Forma de pago:</strong> <span th:text="${factura.metodoPago}">Efectivo</span></div>
+                </div>
+
+                <div class="customer-block">
+                    <div><strong>Cliente:</strong> <span th:text="${factura.clienteNombre ?: 'Consumidor Final'}">Consumidor Final</span></div>
+                    <div th:if="${factura.clienteDocumento != null and !factura.clienteDocumento.isBlank()}">
+                        <strong>Documento:</strong> <span th:text="${factura.clienteDocumento}">222222222222</span>
+                    </div>
+                    <div th:if="${factura.clienteCorreo != null and !factura.clienteCorreo.isBlank()}">
+                        <strong>Correo:</strong> <span th:text="${factura.clienteCorreo}">correo</span>
+                    </div>
+                </div>
+            </section>
+
+            <hr class="divider">
+
+            <table class="items-table" th:if="${factura.items != null}">
+                <thead>
+                    <tr>
+                        <th class="col-desc">Descripción</th>
+                        <th class="col-qty">Cant</th>
+                        <th class="col-num">Unit.</th>
+                        <th class="col-num">Importe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${factura.items}">
+                        <td class="col-desc" th:text="${item.name}">Producto</td>
+                        <td class="col-qty" th:text="${item.unidades}">1</td>
+                        <td class="col-num" th:text="${sym} + ${#numbers.formatDecimal(item.price, 1, 'POINT', 2, 'COMMA')}">$0,00</td>
+                        <td class="col-num" th:text="${sym} + ${#numbers.formatDecimal(item.price * item.unidades, 1, 'POINT', 2, 'COMMA')}">$0,00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <hr class="divider">
+
+            <div class="totals-wrap">
+                <div class="totals-box">
+                    <section class="totals">
+                        <div class="total-row">
+                            <span>Base imponible / Subtotal</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.subtotal, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                        <div class="total-row" th:if="${factura.descuento != null and factura.descuento.doubleValue() > 0}">
+                            <span>Descuento</span>
+                            <span th:text="'-' + ${sym} + ${#numbers.formatDecimal(factura.descuento, 1, 'POINT', 2, 'COMMA')}">-$0,00</span>
+                        </div>
+                        <div class="total-row">
+                            <span th:text="${(factura.impuestoTipo ?: 'EXENTO') + ' (' + #numbers.formatDecimal(factura.impuestoPorcentaje, 1, 2) + '%' + (factura.impuestoIncluido ? ' incl.' : ' adic.') + ')'}">Impuesto</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.impuestoMonto, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                        <div class="total-row" th:if="${factura.propina != null and factura.propina.doubleValue() > 0}">
+                            <span>Propina voluntaria</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.propina, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                        <div class="total-row grand-total">
+                            <span th:text="'TOTAL (' + ${moneda} + ')'">TOTAL</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.total, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                    </section>
+
+                    <section class="payment-info" th:if="${factura.metodoPago != null}">
+                        <div class="total-row">
+                            <span>Forma de pago</span>
+                            <strong th:text="${factura.metodoPago}">Efectivo</strong>
+                        </div>
+                        <div class="total-row" th:if="${factura.montoRecibido != null}">
+                            <span>Recibido</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.montoRecibido, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                        <div class="total-row" th:if="${factura.cambio != null}">
+                            <span>Cambio / Vuelto</span>
+                            <span th:text="${sym} + ${#numbers.formatDecimal(factura.cambio, 1, 'POINT', 2, 'COMMA')}">$0,00</span>
+                        </div>
+                    </section>
+                </div>
             </div>
-            <div style="font-size: 8px; margin-top: 2px; color: #555;" th:if="${factura.feRespuestaProveedor != null}" th:text="${factura.feRespuestaProveedor}"></div>
-        </section>
 
-        <section class="customer-block" th:if="${factura.estado != null and factura.estado.name() == 'ANULADA'}" style="border-color: #991b1b;">
-            <div><strong>DOCUMENTO ANULADO</strong></div>
-            <div th:if="${factura.motivoAnulacion != null}"><strong>Motivo:</strong> <span th:text="${factura.motivoAnulacion}"></span></div>
-            <div th:if="${factura.anuladoPor != null}"><strong>Anulado por:</strong> <span th:text="${factura.anuladoPor}"></span></div>
-            <div th:if="${factura.fechaAnulacion != null}"><strong>Fecha anulación:</strong> <span th:text="${#temporals.format(factura.fechaAnulacion, 'dd/MM/yyyy HH:mm')}"></span></div>
-        </section>
+            <section class="fe-block" th:if="${factura.feCodigoUnico != null and !factura.feCodigoUnico.isBlank()}">
+                <div>
+                    <strong th:text="${(restaurant != null and restaurant.pais == 'ES') ? 'HUELLA VERIFACTU' : 'CUFE / CÓDIGO ÚNICO FE'}">CUFE</strong>
+                    (<span th:text="${factura.feEstado ?: 'ACEPTADA'}">ACEPTADA</span>)
+                </div>
+                <div style="font-size: 0.9em; margin-top: 3px; font-family: monospace;" th:text="${factura.feCodigoUnico}"></div>
+                <div style="font-size: 0.88em; margin-top: 4px;" th:if="${factura.feQrContenido != null}">
+                    <strong>Verificación QR:</strong> <span th:text="${factura.feQrContenido}"></span>
+                </div>
+                <div style="font-size: 0.82em; margin-top: 3px; color: #475569;" th:if="${factura.feRespuestaProveedor != null}" th:text="${factura.feRespuestaProveedor}"></div>
+            </section>
 
-        <hr class="divider">
+            <section class="void-block" th:if="${factura.estado != null and factura.estado.name() == 'ANULADA'}">
+                <div><strong>DOCUMENTO ANULADO</strong></div>
+                <div th:if="${factura.motivoAnulacion != null}"><strong>Motivo:</strong> <span th:text="${factura.motivoAnulacion}"></span></div>
+                <div th:if="${factura.anuladoPor != null}"><strong>Anulado por:</strong> <span th:text="${factura.anuladoPor}"></span></div>
+                <div th:if="${factura.fechaAnulacion != null}"><strong>Fecha anulación:</strong> <span th:text="${#temporals.format(factura.fechaAnulacion, 'dd/MM/yyyy HH:mm')}"></span></div>
+            </section>
 
-        <footer class="receipt-footer">
-            <p class="legal-footer" th:text="${pie}">Gracias por su visita.</p>
-            <p class="powered">Emitido con SR Kitchen</p>
-        </footer>
-    </article>
+            <hr class="divider">
+
+            <footer class="receipt-footer">
+                <p class="legal-footer" th:text="${pie}">Gracias por su visita.</p>
+                <p class="powered">Emitido con SR Kitchen</p>
+            </footer>
+        </article>
+    </main>
 
     <script th:inline="javascript">
+        function applyPageRule(cls) {
+            const styleEl = document.getElementById('dynamic-page-style');
+            if (!styleEl) return;
+            if (cls === 'mode-80mm') {
+                styleEl.textContent = '@page { size: 80mm auto; margin: 0; }';
+            } else if (cls === 'mode-58mm') {
+                styleEl.textContent = '@page { size: 58mm auto; margin: 0; }';
+            } else {
+                styleEl.textContent = '@page { size: auto; margin: 0; }';
+            }
+        }
+
         function setFormat(cls, btn) {
             document.body.className = cls;
             document.querySelectorAll('.btn-format').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            if (btn) btn.classList.add('active');
+            applyPageRule(cls);
+            try { localStorage.setItem('rsk_print_format', cls); } catch (e) {}
         }
+
+        (function initFormat() {
+            let saved = 'mode-a4';
+            try {
+                const v = localStorage.getItem('rsk_print_format');
+                if (v === 'mode-80mm' || v === 'mode-58mm' || v === 'mode-a4') saved = v;
+            } catch (e) {}
+            const btnMap = { 'mode-a4': 'btnA4', 'mode-80mm': 'btn80', 'mode-58mm': 'btn58' };
+            setFormat(saved, document.getElementById(btnMap[saved]));
+        })();
+
         const autoPrint = /*[[${autoPrint}]]*/ false;
         if (autoPrint) {
             window.addEventListener('load', () => setTimeout(() => window.print(), 250));

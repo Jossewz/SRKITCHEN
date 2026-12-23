@@ -7,6 +7,10 @@ import com.example.rskitchen5.Repository.UserRep;
 import com.example.rskitchen5.Security.TenantContext;
 import com.example.rskitchen5.Service.SaasPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -15,7 +19,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Controller
@@ -42,18 +48,43 @@ public class MeseroController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/registro")
-    public String mostrarFormulario(Model model) {
+    public String mostrarFormulario(
+            @RequestParam(value = "q", required = false, defaultValue = "") String q,
+            @RequestParam(value = "estado", required = false, defaultValue = "") String estado,
+            @RequestParam(value = "page", required = false, defaultValue = "0") int page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") int size,
+            Model model) {
         Long restaurantId = TenantContext.getCurrentRestaurantId();
-        List<User> meseros = (restaurantId != null) 
-                ? userRep.findMeserosByRestaurantId(restaurantId) 
+        int safePage = Math.max(page, 0);
+        int safeSize = (size == 10 || size == 20 || size == 50) ? size : 10;
+        String cleanQ = q != null ? q.trim().toLowerCase() : "";
+        String cleanEstado = estado != null ? estado.trim().toUpperCase() : "";
+
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "name"));
+        Page<User> meserosPage = (restaurantId != null)
+                ? userRep.searchMeserosByRestaurantId(restaurantId, cleanQ, cleanEstado, pageable)
+                : Page.empty(pageable);
+
+        List<User> todos = (restaurantId != null)
+                ? userRep.findMeserosByRestaurantId(restaurantId)
                 : Collections.emptyList();
 
-        long totalMeseros = meseros.size();
-        long activos = meseros.stream().filter(User::isActivo).count();
+        long totalMeseros = todos.size();
+        long activos = todos.stream().filter(User::isActivo).count();
         long inactivos = totalMeseros - activos;
 
+        Map<String, String> estadoOptions = new LinkedHashMap<>();
+        estadoOptions.put("", "Todos los estados");
+        estadoOptions.put("ACTIVO", "Activos");
+        estadoOptions.put("INACTIVO", "Desactivados");
+
         model.addAttribute("mesero", new Mesero());
-        model.addAttribute("meseros", meseros);
+        model.addAttribute("meseros", meserosPage.getContent());
+        model.addAttribute("pageObj", meserosPage);
+        model.addAttribute("q", q != null ? q.trim() : "");
+        model.addAttribute("estado", cleanEstado);
+        model.addAttribute("size", safeSize);
+        model.addAttribute("estadoOptions", estadoOptions);
         model.addAttribute("totalMeseros", totalMeseros);
         model.addAttribute("activos", activos);
         model.addAttribute("inactivos", inactivos);
