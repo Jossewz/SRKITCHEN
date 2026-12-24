@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "io.jsonwebtoken:jjwt-*"
+        versions: ["<= 0.13.0"]
+        reason: >-
+          CVE-2026-142242 (descompresión sin límite de JWE) no es explotable:
+          JwtService solo firma y verifica JWS con clave HMAC simétrica, nunca
+          parsea JWE, y el parser desactiva explícitamente la descompresión con
+          .zip().clear().and(). No existe versión parcheada de JJWT todavía.

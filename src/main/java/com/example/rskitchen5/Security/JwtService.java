@@ -73,7 +73,9 @@ public class JwtService {
     }
 
     public Claims extractAllClaims(String token) {
+        // Desactiva la descompresión de JWE (CVE-2026-142242): solo se admiten JWS firmados.
         return Jwts.parser()
+                .zip().clear().and()
                 .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
